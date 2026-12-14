@@ -1,0 +1,7 @@
+# Keys trusted to attest that checks passed. CI reads this file from main
+# only; a copy changed on a branch is ignored. One line per key:
+#
+#   <identity> namespaces="app-base-checks" <key type> <public key> [comment]
+#
+# <identity> must match the signer (git config attest.identity). Print the
+# line for a new key with `go tool attest init` and commit it on main.

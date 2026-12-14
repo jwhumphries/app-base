@@ -33,6 +33,18 @@ Everything runs through the shared Dagger module (`dagger.json` toolchain
 `app-base`). `go build ./...` works on a fresh clone: the committed
 `internal/static/dist/.gitkeep` keeps `go:embed` compiling.
 
+## Attested pushes
+
+```sh
+task setup           # once per clone: use .githooks/pre-push, report what is missing
+task attest:verify   # check the attestation for HEAD's tree
+```
+
+The pre-push hook runs `dagger check` on the committed tree being pushed,
+signs the result and pushes it as a git note, so CI can skip the checks.
+`git push --no-verify` skips it and CI runs the checks instead. Key setup and
+details: `attest init` and app-base's `attest/README.md`.
+
 ## Layout
 
 | Path | What |

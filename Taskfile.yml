@@ -40,6 +40,13 @@ tasks:
     cmds:
       - dagger/scripts/cache-demo.sh
 
+  attest:test:
+    desc: Vet and test the attest tool (needs git and ssh-keygen)
+    dir: attest
+    cmds:
+      - go vet ./...
+      - go test -race ./...
+
   shared-files:check:
     desc: Check that the files in shared-files.txt are identical in spa/ and templ/
     cmds:
