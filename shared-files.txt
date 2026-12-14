@@ -11,3 +11,8 @@ frontend/tsconfig.node.json
 frontend/vitest.config.ts
 frontend/src/api/client.ts
 frontend/src/test/setup.ts
+frontend/src/api/client.test.ts
+frontend/src/components/ErrorBoundary.tsx
+internal/model/note.go
+internal/repository/repository_test.go
+version/version.go
