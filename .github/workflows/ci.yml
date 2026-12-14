@@ -1,0 +1,200 @@
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.diff.outputs.image }}
+      dagger: ${{ steps.diff.outputs.dagger }}
+      spa: ${{ steps.diff.outputs.spa }}
+      templ: ${{ steps.diff.outputs.templ }}
+      shared: ${{ steps.diff.outputs.shared }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+          else
+            files=".github/workflows/"
+          fi
+          printf 'Changed files:\n%s\n' "$files"
+          has() { grep -Eq "$1" <<< "$files" && echo true || echo false; }
+          all=$(has '^(\.github/workflows/|Taskfile\.yml$)')
+          dagger=$(has '^dagger/')
+          if [ "$all" = true ]; then
+            image=true; dagger=true; spa=true; templ=true; shared=true
+          else
+            image=$(has '^image/')
+            spa=$(has '^spa/'); [ "$dagger" = true ] && spa=true
+            templ=$(has '^templ/'); [ "$dagger" = true ] && templ=true
+            shared=$(has '^(spa/|templ/|shared-files\.txt$|go\.(mod|sum)$|[^/]+\.go$)')
+          fi
+          tee -a "$GITHUB_OUTPUT" <<OUT
+          image=$image
+          dagger=$dagger
+          spa=$spa
+          templ=$templ
+          shared=$shared
+          OUT
+
+  dev-image:
+    name: dev-image (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/app-base-dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: image
+          platforms: linux/${{ matrix.arch }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=false
+          cache-from: type=gha,scope=dev-image-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=dev-image-${{ matrix.arch }}
+
+  dagger-module:
+    needs: changes
+    if: needs.changes.outputs.dagger == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DAGGER_NO_NAG: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dagger CLI
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+
+      - name: Module tests
+        working-directory: dagger/tests
+        run: dagger --progress=plain call all
+
+      - name: Fixture apps through their toolchain entry
+        run: |
+          for app in spa templ; do
+            (cd "dagger/testdata/$app" && dagger --progress=plain check)
+          done
+
+  spa:
+    needs: changes
+    if: needs.changes.outputs.spa == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DAGGER_NO_NAG: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dagger CLI
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+
+      - name: Check spa through its toolchain entry
+        working-directory: spa
+        run: dagger --progress=plain check
+
+  templ:
+    needs: changes
+    if: needs.changes.outputs.templ == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DAGGER_NO_NAG: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Dagger CLI
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+
+      - name: Check templ through its toolchain entry
+        working-directory: templ
+        run: dagger --progress=plain check
+
+  shared-files:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Files in shared-files.txt are identical in spa/ and templ/
+        run: go test ./...
+
+  required:
+    needs: [changes, dev-image, dagger-module, spa, templ, shared-files]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Needed job results: $RESULTS"
+          if [ "$FAILED" = true ]; then
+            echo "A needed job failed or was cancelled"
+            exit 1
+          fi
