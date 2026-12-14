@@ -21,6 +21,7 @@ jobs:
       spa: ${{ steps.diff.outputs.spa }}
       templ: ${{ steps.diff.outputs.templ }}
       shared: ${{ steps.diff.outputs.shared }}
+      attest: ${{ steps.diff.outputs.attest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -42,12 +43,13 @@ jobs:
           all=$(has '^(\.github/workflows/|Taskfile\.yml$)')
           dagger=$(has '^dagger/')
           if [ "$all" = true ]; then
-            image=true; dagger=true; spa=true; templ=true; shared=true
+            image=true; dagger=true; spa=true; templ=true; shared=true; attest=true
           else
             image=$(has '^image/')
             spa=$(has '^spa/'); [ "$dagger" = true ] && spa=true
             templ=$(has '^templ/'); [ "$dagger" = true ] && templ=true
             shared=$(has '^(spa/|templ/|shared-files\.txt$|go\.(mod|sum)$|[^/]+\.go$)')
+            attest=$(has '^(attest/|(spa|templ)/\.githooks/)')
           fi
           tee -a "$GITHUB_OUTPUT" <<OUT
           image=$image
@@ -55,6 +57,7 @@ jobs:
           spa=$spa
           templ=$templ
           shared=$shared
+          attest=$attest
           OUT
 
   dev-image:
@@ -183,8 +186,31 @@ jobs:
       - name: Files in shared-files.txt are identical in spa/ and templ/
         run: go test ./...
 
+  attest:
+    needs: changes
+    if: needs.changes.outputs.attest == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: attest/go.mod
+          cache: false
+
+      - name: Vet and test attest (git and ssh-keygen from the runner)
+        working-directory: attest
+        run: |
+          git --version
+          ssh -V
+          go vet ./...
+          go test -race ./...
+
   required:
-    needs: [changes, dev-image, dagger-module, spa, templ, shared-files]
+    needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
