@@ -1,0 +1,31 @@
+package views
+
+templ ErrorPage(vm ErrorVM) {
+	@Layout(vm.Page) {
+		<section class="hero py-16">
+			<div class="hero-content text-center">
+				<div>
+					<h1 class="text-3xl font-bold">{ vm.Heading() }</h1>
+					if vm.Message != "" {
+						<p class="py-4">{ vm.Message }</p>
+					}
+					<a href="/" class="btn btn-primary">Back to notes</a>
+				</div>
+			</div>
+		</section>
+	}
+}
+
+templ NotFoundPage(vm NotFoundVM) {
+	@Layout(vm.Page) {
+		<section class="hero py-16">
+			<div class="hero-content text-center">
+				<div>
+					<h1 class="text-3xl font-bold">Page not found</h1>
+					<p class="py-4">Nothing lives at this address.</p>
+					<a href="/" class="btn btn-primary">Back to notes</a>
+				</div>
+			</div>
+		</section>
+	}
+}

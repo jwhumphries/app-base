@@ -1,0 +1,49 @@
+package views
+
+import "github.com/jwhumphries/app-base/templ/internal/views/components"
+
+templ Layout(p Page) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ p.Meta.FullTitle() }</title>
+			if p.Meta.Description != "" {
+				<meta name="description" content={ p.Meta.Description }/>
+			}
+			if p.Meta.Canonical != "" {
+				<link rel="canonical" href={ p.Meta.Canonical }/>
+			}
+			if p.Meta.NoIndex {
+				<meta name="robots" content="noindex"/>
+			}
+			<meta property="og:title" content={ p.Meta.FullTitle() }/>
+			if p.Assets != nil {
+				@p.Assets
+			}
+		</head>
+		<body class="min-h-screen bg-base-200">
+			<header class="navbar bg-base-100 shadow-sm">
+				<a href="/" class="btn btn-ghost text-xl">{ appTitle }</a>
+				<nav aria-label="Main">
+					<ul class="menu menu-horizontal">
+						<li>
+							<a
+								href="/notes"
+								class={ templ.KV("menu-active", p.Nav == NavNotes) }
+								if p.Nav == NavNotes {
+									aria-current="page"
+								}
+							>Notes</a>
+						</li>
+					</ul>
+				</nav>
+			</header>
+			<main class="container mx-auto max-w-2xl p-4">
+				{ children... }
+			</main>
+			@components.Toasts(p.Flash)
+		</body>
+	</html>
+}

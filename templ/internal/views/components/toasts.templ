@@ -1,0 +1,11 @@
+package components
+
+// Toasts is the one toast container. The server renders a flash into it,
+// htmx swaps error alerts into it and frontend/src/toast.ts appends to it.
+templ Toasts(flash *Toast) {
+	<div id="toasts" class="toast toast-end toast-bottom z-50" aria-live="polite">
+		if flash != nil {
+			@Alert(AlertProps{Level: flash.Level, Message: flash.Message})
+		}
+	</div>
+}

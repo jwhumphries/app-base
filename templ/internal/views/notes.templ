@@ -1,0 +1,85 @@
+package views
+
+import (
+	"time"
+
+	"github.com/jwhumphries/app-base/templ/internal/model"
+	"github.com/jwhumphries/app-base/templ/internal/views/components"
+)
+
+templ NotesPage(vm NotesVM) {
+	@Layout(vm.Page) {
+		<h1 class="mb-4 text-2xl font-bold">Notes</h1>
+		@NoteForm(vm.Form)
+		@NoteList(vm.Notes)
+	}
+}
+
+// NoteForm posts as a plain form without JS and swaps itself with htmx.
+templ NoteForm(p NoteFormProps) {
+	<form
+		id="note-form"
+		method="post"
+		action="/notes"
+		hx-post="/notes"
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disabled-elt="find button"
+		class="card mb-6 bg-base-100 shadow-sm"
+	>
+		<div class="card-body">
+			@components.Field(components.FieldProps{ID: "note-body", Name: "body", Label: "New note", Value: p.Body, Error: p.Error, Multiline: true})
+			<div class="card-actions justify-end">
+				<button type="submit" class="btn btn-primary">
+					Add note
+					<span class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"></span>
+				</button>
+			</div>
+		</div>
+	</form>
+}
+
+// NoteList refreshes itself on the notes-changed body event.
+templ NoteList(notes []model.Note) {
+	<section id="notes" hx-get="/notes" hx-trigger={ NotesChanged + " from:body" } hx-swap="outerHTML">
+		<p class="mb-2 text-sm opacity-70">{ noteCount(len(notes)) }</p>
+		if len(notes) == 0 {
+			<p class="rounded-box bg-base-100 p-4">No notes yet.</p>
+		} else {
+			<ul class="list rounded-box bg-base-100 shadow-sm">
+				for _, n := range notes {
+					@noteRow(n)
+				}
+			</ul>
+		}
+	</section>
+}
+
+templ noteRow(n model.Note) {
+	<li class="list-row items-center">
+		<div class="list-col-grow">
+			<p class="break-words whitespace-pre-wrap">{ n.Body }</p>
+			<time class="text-xs opacity-60" datetime={ n.CreatedAt.UTC().Format(time.RFC3339) }>
+				{ n.CreatedAt.UTC().Format("2 Jan 2006 15:04") }
+			</time>
+		</div>
+		@NoteDuplicate(NoteDuplicateProps{Body: n.Body}, noteDuplicateForm(n))
+		@components.ConfirmModal(components.ConfirmModalProps{
+			ID:           deleteDialogID(n.ID),
+			TriggerLabel: "Delete",
+			TriggerAria:  "Delete note: " + n.Body,
+			Title:        "Delete this note?",
+			Message:      n.Body,
+			ConfirmLabel: "Delete",
+			ConfirmAttrs: templ.Attributes{"hx-delete": noteURL(n.ID), "hx-target": "#notes", "hx-swap": "outerHTML"},
+		})
+	</li>
+}
+
+// noteDuplicateForm is NoteDuplicate's no-JS fallback.
+templ noteDuplicateForm(n model.Note) {
+	<form method="post" action="/notes">
+		<input type="hidden" name="body" value={ n.Body }/>
+		<button type="submit" class="btn btn-ghost btn-sm">Duplicate</button>
+	</form>
+}

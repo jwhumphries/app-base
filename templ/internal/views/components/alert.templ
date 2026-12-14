@@ -1,0 +1,10 @@
+package components
+
+templ Alert(p AlertProps) {
+	<div
+		role="alert"
+		class={ "alert", templ.KV("alert-info", p.Level == LevelInfo), templ.KV("alert-success", p.Level == LevelSuccess), templ.KV("alert-warning", p.Level == LevelWarning), templ.KV("alert-error", p.Level == LevelError), p.Class }
+	>
+		<span>{ p.Message }</span>
+	</div>
+}

@@ -1,0 +1,7 @@
+package views
+
+templ islandElement(name, props string, fallback templ.Component) {
+	<react-island data-name={ name } data-props={ props }>
+		@fallback
+	</react-island>
+}
