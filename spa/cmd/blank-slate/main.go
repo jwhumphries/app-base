@@ -1,0 +1,41 @@
+// Command blank-slate runs the Blank Slate server.
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/spf13/cobra"
+
+	"github.com/jwhumphries/app-base/spa/internal/config"
+	"github.com/jwhumphries/app-base/spa/version"
+)
+
+func main() {
+	if err := newRootCmd().ExecuteContext(context.Background()); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func newRootCmd() *cobra.Command {
+	var configFile string
+	cmd := &cobra.Command{
+		Use:           "blank-slate",
+		Short:         "Blank Slate server",
+		Version:       version.Version,
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		Args:          cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cfg, err := config.Load(configFile)
+			if err != nil {
+				return err
+			}
+			return runServer(cmd.Context(), cfg)
+		},
+	}
+	cmd.PersistentFlags().StringVar(&configFile, "config", "", "yaml config file (default ./blank-slate.yaml if present)")
+	return cmd
+}
