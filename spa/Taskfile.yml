@@ -12,6 +12,48 @@ tasks:
     cmds:
       - task --list
 
+  setup:
+    desc: Use .githooks/pre-push in this clone and report what attested pushes still need
+    silent: true
+    cmds:
+      - cmd: |
+          set -eu
+          prefix=$(git rev-parse --show-prefix)
+          git config --local core.hooksPath "${prefix}.githooks"
+          echo "core.hooksPath=${prefix}.githooks"
+          if [ -n "$prefix" ] && [ -f ../attest/go.mod ]; then
+            # Inside app-base: build the tool from the repo instead of go.mod.
+            go build -C ../attest -o "$PWD/bin/attest" .
+            git config --local attest.bin "$PWD/bin/attest"
+            git config --local attest.dir "${prefix%/}"
+            echo "attest.bin=$PWD/bin/attest attest.dir=${prefix%/}"
+          fi
+          attest=$(git config --get attest.bin || echo "go tool attest")
+          missing=0
+          for tool in ssh-keygen dagger; do
+            command -v "$tool" >/dev/null 2>&1 || { echo "missing: $tool"; missing=1; }
+          done
+          $attest help >/dev/null 2>&1 || { echo "missing: attest (go.mod tool directive or git config attest.bin)"; missing=1; }
+          key=$(git config --get --type=path attest.key || true)
+          if [ -z "$key" ]; then
+            echo "missing: signing key; run '$attest init' for the one-time setup"; missing=1
+          elif [ ! -f "$key" ]; then
+            echo "missing: key file $key (git config attest.key)"; missing=1
+          fi
+          if ! git config --get attest.identity >/dev/null && ! git config --get user.email >/dev/null; then
+            echo "missing: git config attest.identity"; missing=1
+          fi
+          if [ "$missing" = 0 ]; then
+            echo "ready: pushes run 'dagger check' on the pushed tree and attest it"
+          else
+            echo "pushes still work; until the above is fixed, CI runs the checks itself"
+          fi
+
+  attest:verify:
+    desc: Verify the attestation for HEAD's tree against origin/main's allowed_signers
+    cmds:
+      - $(git config --get attest.bin || echo go tool attest) verify
+
   dev:
     desc: Start the dev stack on http://localhost:8080 (Vite HMR + air)
     cmds:
