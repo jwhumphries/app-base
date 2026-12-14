@@ -22,3 +22,20 @@ tasks:
       - >-
         docker run --rm {{.DEV_IMAGE}} sh -c
         'go version && echo "bun $(bun --version)" && air -v | grep -m1 -o "v[0-9][^,]*" | sed "s/^/air /" && git --version'
+
+  dagger:test:
+    desc: Run the Dagger module's test suite
+    dir: dagger/tests
+    cmds:
+      - dagger call all
+
+  dagger:check-fixtures:
+    desc: Run app-base check on each fixture app through its toolchains entry
+    cmds:
+      - for: [spa, templ]
+        cmd: cd dagger/testdata/{{.ITEM}} && dagger call app-base settings && dagger check
+
+  dagger:cache-demo:
+    desc: Show which checks re-run after README, Go and .tsx edits
+    cmds:
+      - dagger/scripts/cache-demo.sh
