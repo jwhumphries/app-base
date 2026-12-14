@@ -23,6 +23,19 @@ tasks:
         docker run --rm {{.DEV_IMAGE}} sh -c
         'go version && echo "bun $(bun --version)" && air -v | grep -m1 -o "v[0-9][^,]*" | sed "s/^/air /" && git --version'
 
+  new:
+    desc: "Create an app: task new -- --flavor spa|templ --name my-app --module github.com/owner/my-app --dir ../my-app"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - go build -C "{{.ROOT_DIR}}" -o bin/new ./cmd/new
+      - '"{{.ROOT_DIR}}/bin/new" --from "{{.ROOT_DIR}}" {{.CLI_ARGS}}'
+
+  new:test:
+    desc: Vet and test cmd/new, scaffolding both flavors and building them (needs the network)
+    cmds:
+      - go vet ./cmd/new/...
+      - APPBASE_NEW_E2E=1 go test -count=1 ./cmd/new/...
+
   dagger:test:
     desc: Run the Dagger module's test suite
     dir: dagger/tests
