@@ -1,0 +1,15 @@
+{
+  "name": "blank-slate",
+  "engineVersion": "v0.21.12",
+  "toolchains": [
+    {
+      "name": "app-base",
+      "source": "../dagger",
+      "customizations": [
+        {"argument": "source", "defaultPath": "/spa"},
+        {"argument": "appName", "default": "blank-slate"},
+        {"argument": "dataDir", "default": "/data"}
+      ]
+    }
+  ]
+}
