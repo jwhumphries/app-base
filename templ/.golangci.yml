@@ -1,0 +1,203 @@
+# golangci-lint v2 config shared by the app-base templates (templ/ and spa/).
+# Rationale: app-base docs, Go conventions.
+
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+  relative-path-mode: gomod
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    # errors
+    - errorlint
+    - errname
+    - nilerr
+    - perfsprint
+    # context, http, concurrency
+    - bodyclose
+    - noctx
+    - contextcheck
+    # structure
+    - gochecknoinits
+    - gochecknoglobals
+    - exhaustive
+    # logging
+    - sloglint
+    # banned imports and calls
+    - depguard
+    - forbidigo
+    # security
+    - gosec
+    # style and hygiene
+    - revive
+    - nolintlint
+    # tests
+    - thelper
+    - usetesting
+
+  settings:
+    depguard:
+      rules:
+        all:
+          list-mode: lax
+          deny:
+            - pkg: github.com/pkg/errors
+              desc: use errors and fmt.Errorf with %w
+            - pkg: github.com/sirupsen/logrus
+              desc: use log/slog
+            - pkg: "log$"
+              desc: use log/slog
+            - pkg: io/ioutil
+              desc: use io and os
+            - pkg: golang.org/x/crypto/bcrypt
+              desc: hash passwords with github.com/alexedwards/argon2id
+            - pkg: github.com/stretchr/testify
+              desc: use the standard testing package (if got != want { t.Errorf(...) })
+            - pkg: github.com/golang/mock
+              desc: write a small fake in the _test.go file
+            - pkg: go.uber.org/mock
+              desc: write a small fake in the _test.go file
+            - pkg: github.com/spf13/afero
+              desc: take an fs.FS and use testing/fstest
+        gorm-only-in-repository:
+          files:
+            - $all
+            - "!**/internal/repository/**"
+          deny:
+            - pkg: gorm.io
+              desc: use internal/repository, which maps storage errors to its own sentinels
+        no-cli-in-internal:
+          files:
+            - "**/internal/**"
+            - "!**/internal/config/**"
+          deny:
+            - pkg: github.com/spf13/viper
+              desc: config is loaded once in internal/config
+            - pkg: github.com/spf13/cobra
+              desc: the CLI lives in cmd/
+
+    errorlint:
+      errorf: true
+      asserts: true
+      comparison: true
+
+    exhaustive:
+      default-signifies-exhaustive: true
+
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: log with the injected *slog.Logger; CLI output writes to cmd.OutOrStdout()
+        - pattern: ^print(ln)?$
+        - pattern: ^http\.(Get|Head|Post|PostForm)$
+          msg: build the request with http.NewRequestWithContext and a client that has a Timeout
+        - pattern: ^http\.DefaultClient$
+          msg: use an *http.Client with a Timeout
+        - pattern: ^os\.Exit$
+          msg: return errors to main; only main may exit
+        - pattern: ^viper\.(Get.*|IsSet|AllSettings|Unmarshal)$
+          msg: read config once into the typed Config in internal/config
+        - pattern: ^os\.(Getenv|LookupEnv)$
+          msg: config comes from viper under the app env prefix (internal/config)
+      analyze-types: true
+
+    gosec:
+      excludes:
+        - G104 # duplicate of errcheck
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+    perfsprint:
+      strconcat: false
+
+    revive:
+      enable-default-rules: true
+      rules:
+        # The ldflags package is named version on purpose (collides with go/version).
+        - name: var-naming
+          arguments:
+            - []
+            - []
+            - - skip-package-name-checks: true
+
+    sloglint:
+      kv-only: true
+      no-global: all
+      static-msg: true
+      msg-style: lowercased
+      key-naming-case: camel
+      forbidden-keys: [time, level, msg, source]
+
+    thelper:
+      test:
+        first: true
+        name: true
+        begin: true
+      benchmark:
+        first: true
+        name: true
+        begin: true
+      tb:
+        first: true
+        name: true
+        begin: true
+      fuzz:
+        first: true
+        name: true
+        begin: true
+
+    usetesting:
+      os-temp-dir: true
+      context-background: true
+      context-todo: true
+
+  exclusions:
+    generated: lax
+    paths:
+      - ^\.dagger/
+      - ^frontend/
+      - ^tmp/
+      - ^\.worktrees/
+      - ^\.claude/
+    rules:
+      # Version is stamped by -ldflags -X, which needs a package var.
+      - path: (^|/)version/
+        linters: [gochecknoglobals]
+      # main owns process exit and may print the final error.
+      - path: (^|/)cmd/[^/]+/main\.go$
+        linters: [forbidigo]
+        text: os\.Exit
+      # The config package is the one place that reads viper and the environment.
+      - path: (^|/)internal/config/
+        linters: [forbidigo]
+        text: (viper|os)\.
+      # httptest.NewRequest is fine in handler tests; noctx targets outbound calls.
+      - path: _test\.go
+        linters: [gosec, gochecknoglobals, noctx]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/jwhumphries
+  exclusions:
+    generated: lax
+    paths:
+      - ^\.dagger/
+      - ^frontend/
+      - ^tmp/
+      - ^\.worktrees/
+      - ^\.claude/
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
