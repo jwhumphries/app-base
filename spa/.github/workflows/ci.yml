@@ -13,4 +13,4 @@ jobs:
   checks:
     permissions:
       contents: read
-    uses: jwhumphries/app-base/.github/workflows/checks.yml@fd8501742be02d76ff633f7e4fe74cfeae48e7d3 # v0.2.0
+    uses: jwhumphries/app-base/.github/workflows/checks.yml@72241757aa2994bc8ca963ffa0187f3c37b8f8d5 # v0.3.0
