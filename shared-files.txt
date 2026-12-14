@@ -16,3 +16,4 @@ frontend/src/components/ErrorBoundary.tsx
 internal/model/note.go
 internal/repository/repository_test.go
 version/version.go
+README.md
