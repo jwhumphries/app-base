@@ -9,6 +9,7 @@ the app-base `spa/` template.
 - `task dev` / `task dev:logs` / `task dev:stop`: the dev stack on :8080.
 - `task check`: every check through Dagger. Run it before pushing.
 - `task lint`, `task test`, `task fmt`, `task generate`, `task build`, `task release`.
+- `task release:tag TAG=vX.Y.Z` cuts a release; `task deploy:fly` and `task deploy:helm` deploy a published digest or chart. Never put secrets in `fly.toml`, `chart/values.yaml` or the Taskfile.
 - Do not run bun or node on the host; use the containers or Dagger.
 
 ## Conventions

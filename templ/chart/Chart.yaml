@@ -1,0 +1,10 @@
+apiVersion: v2
+name: blank-slate
+description: Blank Slate, a Go web app with sqlite on a persistent volume
+type: application
+home: https://github.com/jwhumphries/blank-slate
+sources:
+  - https://github.com/jwhumphries/blank-slate
+# The release workflow stamps version, appVersion and image.digest.
+version: 0.0.0
+appVersion: latest

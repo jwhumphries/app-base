@@ -9,7 +9,8 @@
         {"argument": "source", "defaultPath": "/templ"},
         {"argument": "appName", "default": "blank-slate"},
         {"argument": "templ", "default": "true"},
-        {"argument": "dataDir", "default": "/data"}
+        {"argument": "dataDir", "default": "/data"},
+        {"argument": "chownData", "default": "true"}
       ]
     }
   ]

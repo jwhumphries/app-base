@@ -1,0 +1,82 @@
+image:
+  repository: ghcr.io/jwhumphries/blank-slate
+  # Stamped with the pushed digest by the release workflow; wins over tag.
+  digest: ""
+  # Used only when digest is empty; defaults to the chart appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Runs the binary directly. The image entrypoint chowns /data as root for fly
+# volumes; here fsGroup makes the volume writable for the non-root user.
+command: ["/usr/local/bin/blank-slate"]
+
+# Plain environment variables. Config keys are documented in the app README.
+env:
+  BLANK_SLATE_LOG_LEVEL: info
+  BLANK_SLATE_SECURE_COOKIES: "true"
+
+# Name of a Secret whose keys all become environment variables (envFrom).
+existingSecret: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+# 10001 is the app user in the release image.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: blank-slate.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: blank-slate-tls
+  #    hosts: [blank-slate.example.com]
+
+# sqlite lives in /data: one replica, ReadWriteOnce, Recreate on upgrade.
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

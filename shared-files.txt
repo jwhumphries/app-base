@@ -18,3 +18,15 @@ internal/repository/repository_test.go
 version/version.go
 .githooks/pre-push
 .attest/allowed_signers
+.github/workflows/ci.yml
+.github/workflows/release.yml
+fly.toml
+chart/.helmignore
+chart/Chart.yaml
+chart/values.yaml
+chart/templates/_helpers.tpl
+chart/templates/deployment.yaml
+chart/templates/ingress.yaml
+chart/templates/pvc.yaml
+chart/templates/service.yaml
+chart/templates/serviceaccount.yaml

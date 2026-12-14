@@ -45,6 +45,21 @@ signs the result and pushes it as a git note, so CI can skip the checks.
 `git push --no-verify` skips it and CI runs the checks instead. Key setup and
 details: `attest init` and app-base's `attest/README.md`.
 
+## Release and deploy
+
+```sh
+task release:tag TAG=v0.1.0             # tag origin/main; the release workflow publishes
+task deploy:fly DIGEST=sha256:<digest>  # deploy or roll back a published digest
+task deploy:helm CHART_VERSION=0.1.0    # install the published chart in the current kube context
+```
+
+A `v*` tag runs `.github/workflows/release.yml`, which calls app-base's
+reusable release workflow: verify-or-run the checks, publish
+`ghcr.io/jwhumphries/blank-slate`, push the chart stamped with the image
+digest, and deploy that digest to fly.io once `fly: true` is set. Pull
+requests run `.github/workflows/ci.yml` (verify-or-run only). Setup: app-base
+`docs/ci.md`, `docs/deploy-fly.md`, `docs/deploy-helm.md`.
+
 ## Layout
 
 | Path | What |

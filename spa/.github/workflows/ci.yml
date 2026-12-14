@@ -1,0 +1,16 @@
+name: ci
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    permissions:
+      contents: read
+    uses: jwhumphries/app-base/.github/workflows/checks.yml@fd8501742be02d76ff633f7e4fe74cfeae48e7d3 # v0.2.0

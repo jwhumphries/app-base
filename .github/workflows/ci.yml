@@ -22,6 +22,7 @@ jobs:
       templ: ${{ steps.diff.outputs.templ }}
       shared: ${{ steps.diff.outputs.shared }}
       attest: ${{ steps.diff.outputs.attest }}
+      deploy: ${{ steps.diff.outputs.deploy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -43,13 +44,14 @@ jobs:
           all=$(has '^(\.github/workflows/|Taskfile\.yml$)')
           dagger=$(has '^dagger/')
           if [ "$all" = true ]; then
-            image=true; dagger=true; spa=true; templ=true; shared=true; attest=true
+            image=true; dagger=true; spa=true; templ=true; shared=true; attest=true; deploy=true
           else
             image=$(has '^image/')
             spa=$(has '^spa/'); [ "$dagger" = true ] && spa=true
             templ=$(has '^templ/'); [ "$dagger" = true ] && templ=true
             shared=$(has '^(spa/|templ/|shared-files\.txt$|go\.(mod|sum)$|[^/]+\.go$)')
             attest=$(has '^(attest/|(spa|templ)/\.githooks/)')
+            deploy=$(has '^(\.github/scripts/|attest/|dagger/images\.go$|(spa|templ)/(chart/|fly\.toml$|\.github/workflows/))')
           fi
           tee -a "$GITHUB_OUTPUT" <<OUT
           image=$image
@@ -58,6 +60,7 @@ jobs:
           templ=$templ
           shared=$shared
           attest=$attest
+          deploy=$deploy
           OUT
 
   dev-image:
@@ -209,8 +212,37 @@ jobs:
           go vet ./...
           go test -race ./...
 
+  workflows:
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # renovate: datasource=docker depName=rhysd/actionlint
+      ACTIONLINT_VERSION: 1.7.12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: attest/go.mod
+          cache: false
+
+      - name: actionlint and shellcheck on every workflow, template callers included
+        run: >-
+          docker run --rm -v "$PWD:/repo" -w /repo "rhysd/actionlint:${ACTIONLINT_VERSION}" -color
+          .github/workflows/*.yml spa/.github/workflows/*.yml templ/.github/workflows/*.yml
+
+      - name: Inline attestation steps against the attest tool, release settings
+        run: .github/scripts/test-workflows.sh
+
+      - name: helm lint and helm template for both charts
+        run: .github/scripts/lint-charts.sh
+
   required:
-    needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest]
+    needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest, workflows]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
