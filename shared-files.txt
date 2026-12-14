@@ -16,3 +16,5 @@ frontend/src/components/ErrorBoundary.tsx
 internal/model/note.go
 internal/repository/repository_test.go
 version/version.go
+.githooks/pre-push
+.attest/allowed_signers

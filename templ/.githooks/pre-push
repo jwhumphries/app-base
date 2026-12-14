@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs the checks on the exact tree of each pushed tip and pushes a signed
+# attestation (refs/notes/checks) before the branch, so CI can skip them.
+# `task setup` installs this hook; `git push --no-verify` skips it.
+# The tool is `go tool attest` (go.mod tool directive) unless git config
+# attest.bin names another command.
+set -eu
+
+# The tool pushes the notes ref with --no-verify; this guards recursion too.
+[ -n "${ATTEST_INNER_PUSH:-}" ] && exit 0
+
+remote="$1"
+z40=0000000000000000000000000000000000000000
+
+if bin="$(git config --get attest.bin)"; then
+	:
+elif go tool -n attest >/dev/null 2>&1; then
+	bin="go tool attest"
+else
+	echo "pre-push: attest not found (go.mod tool directive or git config attest.bin); pushing without attestation, CI will run checks" >&2
+	exit 0
+fi
+
+while read -r _ lsha rref _; do
+	[ "$lsha" = "$z40" ] && continue
+	case "$rref" in refs/notes/*) continue ;; esac
+	git rev-parse --verify --quiet "$lsha^{tree}" >/dev/null || continue
+	# shellcheck disable=SC2086 # bin may be "go tool attest"
+	$bin run --rev "$lsha" --remote "$remote" </dev/null
+done
