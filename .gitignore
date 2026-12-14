@@ -1,0 +1,16 @@
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Build and runtime output
+tmp/
+bin/
+dist/
+node_modules/
+data/
+.env
+
+# Local git worktrees and agent state
+.worktrees/
+.claude/
