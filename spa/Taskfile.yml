@@ -2,6 +2,8 @@ version: "3"
 
 vars:
   APP: blank-slate
+  IMAGE: ghcr.io/jwhumphries/blank-slate
+  CHART: oci://ghcr.io/jwhumphries/charts/blank-slate
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
 
@@ -106,3 +108,40 @@ tasks:
     desc: Build the release image and load it into Docker as {{.APP}}:{{.VERSION}}
     cmds:
       - dagger call app-base release --version {{.VERSION}} export-image --name {{.APP}}:{{.VERSION}}
+
+  release:tag:
+    desc: "Tag origin/main as TAG=vX.Y.Z and push the tag, which runs the release workflow"
+    requires:
+      vars: [TAG]
+    preconditions:
+      - sh: echo "{{.TAG}}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+        msg: "TAG must look like v1.2.3"
+      - sh: git fetch --quiet origin main && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]
+        msg: "check out main at origin/main first"
+    cmds:
+      - git tag -a {{.TAG}} -m "Release {{.TAG}}"
+      - git push origin {{.TAG}}
+
+  deploy:fly:
+    desc: "Deploy a published image to fly.io: DIGEST=sha256:<64 hex> (from the release run summary)"
+    requires:
+      vars: [DIGEST]
+    preconditions:
+      - sh: echo "{{.DIGEST}}" | grep -Eq '^sha256:[0-9a-f]{64}$'
+        msg: "DIGEST must be sha256:<64 hex>, not a tag"
+    cmds:
+      - echo "flyctl deploy --config fly.toml --image {{.IMAGE}}@{{.DIGEST}}"
+      - flyctl deploy --config fly.toml --image {{.IMAGE}}@{{.DIGEST}} --ha=false
+
+  deploy:helm:
+    desc: "helm upgrade --install the published chart CHART_VERSION=X.Y.Z into the current kube context (NAMESPACE, RELEASE, VALUES optional)"
+    requires:
+      vars: [CHART_VERSION]
+    vars:
+      RELEASE: '{{.RELEASE | default .APP}}'
+      NAMESPACE: '{{.NAMESPACE | default .APP}}'
+    cmds:
+      - cmd: |
+          ctx=$(kubectl config current-context 2>/dev/null || echo "current context of ${KUBECONFIG:-~/.kube/config}")
+          echo "helm upgrade --install {{.RELEASE}} {{.CHART}} --version {{.CHART_VERSION}} --namespace {{.NAMESPACE}} (context: $ctx)"
+      - helm upgrade --install {{.RELEASE}} {{.CHART}} --version {{.CHART_VERSION}} --namespace {{.NAMESPACE}} --create-namespace {{if .VALUES}}--values {{.VALUES}}{{end}} --wait
