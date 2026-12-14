@@ -1,0 +1,16 @@
+{
+  "name": "templ-fixture",
+  "engineVersion": "v0.21.12",
+  "toolchains": [
+    {
+      "name": "app-base",
+      "source": "../..",
+      "customizations": [
+        {"argument": "source", "defaultPath": "/dagger/testdata/templ"},
+        {"argument": "templ", "default": "true"},
+        {"argument": "race", "default": "false"},
+        {"argument": "goInclude", "default": "README.md,**/*.sql"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "spa-fixture",
+  "engineVersion": "v0.21.12",
+  "toolchains": [
+    {
+      "name": "app-base",
+      "source": "../..",
+      "customizations": [
+        {"argument": "source", "defaultPath": "/dagger/testdata/spa"}
+      ]
+    }
+  ]
+}
