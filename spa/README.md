@@ -49,4 +49,7 @@ Everything runs through the shared Dagger module (`dagger.json` toolchain
 
 Authentication is not in the template. The planned add-on is argon2id
 password hashing with server-side sessions in the database (BandWidth's
-approach). CSRF protection is Echo's `Sec-Fetch-Site` check on `/api`.
+approach). CSRF protection is Echo's `Sec-Fetch-Site` check on `/api`, with
+no tokens. Browsers send that header only to https or localhost origins, so
+in dev open `http://localhost:8080`, not a LAN address; non-browser clients
+send `Sec-Fetch-Site: same-origin` on writes.

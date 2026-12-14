@@ -50,6 +50,18 @@ func TestSPA(t *testing.T) {
 	}
 }
 
+func TestSPAAnswersHead(t *testing.T) {
+	e := echo.New()
+	RegisterSPA(e, fstest.MapFS{"index.html": {Data: []byte("<html></html>")}})
+
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/notes", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("HEAD /notes status = %d, want 200", rec.Code)
+	}
+}
+
 func TestSPAWithoutBuildIsNotFound(t *testing.T) {
 	e := echo.New()
 	RegisterSPA(e, fstest.MapFS{".gitkeep": {Data: nil}})

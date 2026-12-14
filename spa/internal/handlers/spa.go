@@ -12,7 +12,7 @@ import (
 // are not files get index.html, so client-side routes survive a reload.
 func RegisterSPA(e *echo.Echo, fsys fs.FS) {
 	fileServer := http.FileServerFS(fsys)
-	e.GET("/*", func(c *echo.Context) error {
+	e.Match([]string{http.MethodGet, http.MethodHead}, "/*", func(c *echo.Context) error {
 		name := strings.TrimPrefix(c.Request().URL.Path, "/")
 		if info, err := fs.Stat(fsys, name); name != "" && err == nil && !info.IsDir() {
 			if strings.HasPrefix(name, "assets/") {
