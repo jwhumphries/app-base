@@ -1,0 +1,66 @@
+version: "3"
+
+vars:
+  APP: blank-slate
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+
+tasks:
+  default:
+    desc: List tasks
+    silent: true
+    cmds:
+      - task --list
+
+  dev:
+    desc: Start the dev stack on http://localhost:8080 (Vite HMR + air)
+    cmds:
+      - docker compose up --detach --wait --wait-timeout 900
+      - echo "http://localhost:8080 (task dev:logs, task dev:stop)"
+
+  dev:stop:
+    desc: Stop the dev stack (volumes are kept)
+    cmds:
+      - docker compose down
+
+  dev:logs:
+    desc: Follow the dev stack logs
+    cmds:
+      - docker compose logs --follow
+
+  generate:
+    desc: Build the frontend into internal/static/dist through Dagger
+    cmds:
+      - dagger call app-base generate export --path .
+
+  check:
+    desc: Run every check (Go lint and tests, JS lint, typecheck, format, tests)
+    cmds:
+      - dagger check
+
+  lint:
+    desc: Run golangci-lint and ESLint
+    cmds:
+      - dagger call app-base lint-go
+      - dagger call app-base lint-js
+
+  test:
+    desc: Run the Go and frontend tests
+    cmds:
+      - dagger call app-base test-go
+      - dagger call app-base test-js
+
+  fmt:
+    desc: Format Go and frontend code in place
+    cmds:
+      - dagger call --auto-apply app-base fmt
+
+  build:
+    desc: "Build bin/{{.APP}} with the frontend embedded (PLATFORM=darwin/arm64 for a host binary; default linux)"
+    cmds:
+      - dagger call app-base build --version {{.VERSION}} {{if .PLATFORM}}--platform {{.PLATFORM}}{{end}} export --path bin/{{.APP}}
+
+  release:
+    desc: Build the release image and load it into Docker as {{.APP}}:{{.VERSION}}
+    cmds:
+      - dagger call app-base release --version {{.VERSION}} export-image --name {{.APP}}:{{.VERSION}}
