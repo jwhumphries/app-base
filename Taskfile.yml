@@ -75,3 +75,15 @@ tasks:
     dir: templ
     cmds:
       - task dev
+
+  workflows:check:
+    desc: actionlint every workflow, test the inline attestation steps, lint both charts (needs docker, go, yq)
+    vars:
+      ACTIONLINT_VERSION:
+        sh: yq '.jobs.workflows.env.ACTIONLINT_VERSION' .github/workflows/ci.yml
+    cmds:
+      - >-
+        docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:{{.ACTIONLINT_VERSION}}
+        .github/workflows/*.yml spa/.github/workflows/*.yml templ/.github/workflows/*.yml
+      - env -u SSH_AUTH_SOCK .github/scripts/test-workflows.sh
+      - .github/scripts/lint-charts.sh
