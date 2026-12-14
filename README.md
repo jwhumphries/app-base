@@ -20,10 +20,11 @@ are copied out of a template; existing apps migrate onto it.
 
 ## Status
 
-Early. The dev image, the Dagger module and the `spa/` template exist. The
-`templ/` template, attestation tool and docs are still to come.
+Early. The dev image, the Dagger module and both templates (`spa/` and
+`templ/`) exist. The attestation tool and docs are still to come.
 `shared-files.txt` lists the config files both templates must carry
-identically.
+identically; `task shared-files:check` (a Go test at the repo root, also in
+CI) enforces it.
 
 ## Quick start
 
