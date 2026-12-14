@@ -8,7 +8,8 @@
       "customizations": [
         {"argument": "source", "defaultPath": "/spa"},
         {"argument": "appName", "default": "blank-slate"},
-        {"argument": "dataDir", "default": "/data"}
+        {"argument": "dataDir", "default": "/data"},
+        {"argument": "chownData", "default": "true"}
       ]
     }
   ]
