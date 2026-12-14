@@ -23,6 +23,7 @@ jobs:
       shared: ${{ steps.diff.outputs.shared }}
       attest: ${{ steps.diff.outputs.attest }}
       deploy: ${{ steps.diff.outputs.deploy }}
+      new: ${{ steps.diff.outputs.new }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -44,7 +45,7 @@ jobs:
           all=$(has '^(\.github/workflows/|Taskfile\.yml$)')
           dagger=$(has '^dagger/')
           if [ "$all" = true ]; then
-            image=true; dagger=true; spa=true; templ=true; shared=true; attest=true; deploy=true
+            image=true; dagger=true; spa=true; templ=true; shared=true; attest=true; deploy=true; new=true
           else
             image=$(has '^image/')
             spa=$(has '^spa/'); [ "$dagger" = true ] && spa=true
@@ -52,6 +53,7 @@ jobs:
             shared=$(has '^(spa/|templ/|shared-files\.txt$|go\.(mod|sum)$|[^/]+\.go$)')
             attest=$(has '^(attest/|(spa|templ)/\.githooks/)')
             deploy=$(has '^(\.github/scripts/|attest/|dagger/images\.go$|(spa|templ)/(chart/|fly\.toml$|\.github/workflows/))')
+            new=$(has '^(cmd/|spa/|templ/|shared-files\.txt$|go\.(mod|sum)$)')
           fi
           tee -a "$GITHUB_OUTPUT" <<OUT
           image=$image
@@ -61,6 +63,7 @@ jobs:
           shared=$shared
           attest=$attest
           deploy=$deploy
+          new=$new
           OUT
 
   dev-image:
@@ -241,8 +244,32 @@ jobs:
       - name: helm lint and helm template for both charts
         run: .github/scripts/lint-charts.sh
 
+  new:
+    needs: changes
+    if: needs.changes.outputs.new == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Tags: the end-to-end test pins the new apps to a release.
+          fetch-depth: 0
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Scaffold both flavors, then go generate, build and vet the new apps
+        env:
+          APPBASE_NEW_E2E: "1"
+        run: |
+          go vet ./cmd/new/...
+          go test -count=1 -v ./cmd/new/...
+
   required:
-    needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest, workflows]
+    needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest, workflows, new]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

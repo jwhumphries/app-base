@@ -15,9 +15,15 @@ app-base `templ/` template.
 
 ## Conventions
 
-The stack conventions and lint rationale live in app-base:
-https://github.com/jwhumphries/app-base/tree/main/docs. The lint configs
-(`.golangci.yml`, `frontend/eslint.config.js`) and
+This app follows the app-base stack docs; read them before changing
+structure, tooling or CI:
+
+- [stack.md](https://github.com/jwhumphries/app-base/blob/main/docs/stack.md): versions, where each is pinned, how the pieces fit
+- [conventions.md](https://github.com/jwhumphries/app-base/blob/main/docs/conventions.md): Go, React/TS and templ rules, and which lint rule enforces each
+- [ci.md](https://github.com/jwhumphries/app-base/blob/main/docs/ci.md): the pre-push attestation and the reusable workflows
+- [deploy-fly.md](https://github.com/jwhumphries/app-base/blob/main/docs/deploy-fly.md), [deploy-helm.md](https://github.com/jwhumphries/app-base/blob/main/docs/deploy-helm.md): releases and deploys
+
+The lint configs (`.golangci.yml`, `frontend/eslint.config.js`) and
 `internal/views/views_conventions_test.go` enforce most of them.
 
 ## Deviations from app-base
