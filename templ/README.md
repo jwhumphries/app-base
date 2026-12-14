@@ -1,5 +1,84 @@
-# templ
+# Blank Slate
 
-The templ-first template app: Go (Echo v5) rendering templ views, htmx, and
-React islands bundled by Vite. Its own Go module, runnable on its own, and
-the source `task new` copies for templ-flavor apps.
+Server-rendered pages (Go, Echo v5, templ) with htmx and React islands,
+from the app-base `templ/` template. It ships one worked resource, notes:
+an htmx list with a validated create form and a confirmed delete, and a
+React island that talks to the JSON API and tells htmx to refresh.
+
+Host tools: git, docker, [go-task](https://taskfile.dev), dagger and Go.
+bun runs only in containers.
+
+## Run
+
+```sh
+task dev        # http://localhost:8080: Vite in front (HMR), proxying pages to Go (air)
+task dev:logs   # follow both containers
+task dev:stop   # stop; the database, caches and node_modules stay in named volumes
+```
+
+`.tsx` and `.css` edits hot-update in place. `.go` and `.templ` edits make
+air run `go generate` and `go build -tags dev`; the restarted server pings
+Vite, which reloads the browser.
+
+Config is `BLANK_SLATE_*` environment variables (`ADDR`, `LOG_LEVEL`,
+`DB_PATH`, `SECURE_COOKIES`, `DEV_RELOAD_URL`) or an optional
+`blank-slate.yaml` (`--config`).
+
+## Test and build
+
+```sh
+task check      # Go lint + tests (-race), ESLint, typecheck, Prettier, Vitest
+task lint       # golangci-lint and ESLint only
+task test       # Go tests and Vitest only
+task fmt        # format Go, templ and frontend code in place
+task generate   # templ code (go generate) and the Vite build into internal/static/dist
+task build      # bin/blank-slate with the frontend embedded
+task release    # release image loaded into Docker as blank-slate:<version>
+```
+
+Everything runs through the shared Dagger module (`dagger.json` toolchain
+`app-base`, with `templ` on). On a fresh clone `go generate ./... && go
+build ./...` works: the committed `internal/static/dist/.gitkeep` keeps
+`go:embed` compiling. A binary built without the frontend refuses to start
+and says to run `task generate`.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `cmd/blank-slate/` | cobra root, `runServer`, `newServer` (the route table) |
+| `internal/config/` | the only reader of viper and the environment |
+| `internal/handlers/` | handlers on one `App` struct, `Render`/`Fragment`/`Redirect`/`Trigger`, error handler |
+| `internal/views/` | one `.templ` + `.go` pair per feature: pages (`XPage`), fragments, view models (`XVM`) |
+| `internal/views/components/` | DaisyUI wrappers: `Alert`, `Toasts`, `Field`, `ConfirmModal` |
+| `internal/repository/` | GORM + SQLite; the only package importing gorm |
+| `internal/model/` | stored and JSON types |
+| `internal/static/` | `//go:embed all:dist`, the Vite manifest helper, dev-server tags (`dev` tag) |
+| `version/` | `Version`, stamped with `-ldflags -X` |
+| `frontend/src/main.ts` | the one entry: htmx, its config, toasts, dialogs, islands |
+| `frontend/src/islands/` | `<react-island>`, the typed lazy registry, one file per island |
+
+## Patterns
+
+- **Page or fragment, one URL.** `Render(c, status, page, fragment)` sends
+  the fragment to htmx and the full page otherwise (`Vary: HX-Request`).
+- **Mutations.** Success is a 303 redirect for plain forms (with a flash
+  cookie) or a fragment swap plus `HX-Trigger` events for htmx. Validation
+  errors re-render the form at 422, which htmx is configured to swap.
+- **Errors.** One handler: JSON under `/api`, an alert swapped into
+  `#toasts` for htmx, an HTML error or not-found page otherwise. Every 5xx
+  is logged with its cause.
+- **Toasts.** One channel, the `#toasts` container: server flashes, htmx
+  error alerts, `HX-Trigger: {"toast": …}` and islands' `toast()`.
+- **Islands.** Each has a typed Go constructor (`views.NoteDuplicate`) that
+  renders `<react-island data-name data-props>` around a required no-JS
+  fallback, and a lazy entry in `frontend/src/islands/registry.ts`. The
+  element mounts itself on insertion (including htmx swaps) and unmounts on
+  removal. Islands tell htmx to refresh with body events
+  (`notes-changed`, see `frontend/src/events.ts`).
+
+Authentication is not in the template. The planned add-on is argon2id
+password hashing with server-side sessions in the database. CSRF
+protection is Echo's `Sec-Fetch-Site` check on every route, with no tokens.
+Browsers send that header only to https or localhost origins, so in dev
+open `http://localhost:8080`, not a LAN address.

@@ -1,0 +1,15 @@
+# Vite output; the placeholder keeps go:embed compiling
+/internal/static/dist/*
+!/internal/static/dist/.gitkeep
+
+# templ output; go generate ./... recreates it
+*_templ.go
+
+/frontend/node_modules/
+/frontend/coverage/
+/tmp/
+/bin/
+/data/
+/.task/
+/.env
+.DS_Store

@@ -1,0 +1,16 @@
+.git
+.github
+.dagger
+.task
+.worktrees
+.claude
+**/node_modules
+**/dist
+!internal/static/dist/.gitkeep
+**/*_templ.go
+tmp
+bin
+data
+coverage
+**/.DS_Store
+**/.env
