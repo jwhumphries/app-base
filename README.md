@@ -34,3 +34,4 @@ Needs docker and [go-task](https://taskfile.dev).
 task image:build     # build the dev image locally
 task image:versions  # print the tool versions inside it
 ```
+
