@@ -1,80 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "github>jwhumphries/renovate-config",
-    "customManagers:dockerfileVersions"
-  ],
-  "ignorePaths": [
-    "**/node_modules/**",
-    "**/bower_components/**",
-    "**/vendor/**",
-    "**/examples/**",
-    "**/__tests__/**",
-    "**/__fixtures__/**",
-    "**/internal/dagger/**",
-    "**/internal/querybuilder/**",
-    "**/internal/telemetry/**",
-    "**/dagger.gen.go"
-  ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Go constants in Dagger modules after a `// renovate: datasource=... depName=...` marker",
-      "managerFilePatterns": [
-        "/(^|/)\\.?dagger/.+\\.go$/"
-      ],
-      "matchStrings": [
-        "//\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+packageName=(?<packageName>\\S+))?(?:\\s+versioning=(?<versioning>\\S+))?(?:\\s+extractVersion=(?<extractVersion>\\S+))?[ \\t]*\\r?\\n\\s*\\w+(?:\\s+\\w+)?\\s*:?=\\s*\"(?:[^\"@]*:)?(?<currentValue>[^\"@:]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\""
-      ]
-    },
-    {
-      "customType": "regex",
-      "description": "Dagger engineVersion in dagger.json",
-      "managerFilePatterns": [
-        "/(^|/)dagger\\.json$/"
-      ],
-      "matchStrings": [
-        "\"engineVersion\":\\s*\"(?<currentValue>v[^\"]+)\""
-      ],
-      "depNameTemplate": "dagger",
-      "packageNameTemplate": "dagger/dagger",
-      "datasourceTemplate": "github-releases"
-    }
-  ],
-  "packageRules": [
-    {
-      "description": "golangci-lint bundles the Go that type-checks the apps; move Go, golangci-lint and the dev image together",
-      "matchDepNames": [
-        "golang",
-        "golangci/golangci-lint",
-        "ghcr.io/jwhumphries/app-base-dev"
-      ],
-      "groupName": "go toolchain",
-      "groupSlug": "go-toolchain"
-    },
-    {
-      "description": "Dagger engine and CLI in their own PR",
-      "matchDepNames": [
-        "dagger"
-      ],
-      "groupName": "dagger",
-      "groupSlug": "dagger"
-    },
-    {
-      "description": "Dagger module go.mod: generated code is gitignored, so go get must target a path with no packages",
-      "matchFileNames": [
-        "dagger/go.mod",
-        "dagger/tests/go.mod"
-      ],
-      "matchManagers": [
-        "gomod"
-      ],
-      "goGetDirs": [
-        "./internal/..."
-      ],
-      "postUpdateOptions": [],
-      "groupName": "dagger",
-      "groupSlug": "dagger"
-    }
+    "github>jwhumphries/renovate-config:grouped",
+    "github>jwhumphries/renovate-config:dagger",
+    "github>jwhumphries/renovate-config:go"
   ]
 }
