@@ -1,0 +1,24 @@
+version: "3"
+
+vars:
+  DEV_IMAGE: app-base-dev:local
+
+tasks:
+  default:
+    desc: List tasks
+    silent: true
+    cmds:
+      - task --list
+
+  image:build:
+    desc: Build the dev image locally as {{.DEV_IMAGE}}
+    cmds:
+      - docker build -t {{.DEV_IMAGE}} image
+
+  image:versions:
+    desc: Print tool versions in the local dev image
+    deps: [image:build]
+    cmds:
+      - >-
+        docker run --rm {{.DEV_IMAGE}} sh -c
+        'go version && echo "bun $(bun --version)" && air -v | grep -m1 -o "v[0-9][^,]*" | sed "s/^/air /" && git --version'

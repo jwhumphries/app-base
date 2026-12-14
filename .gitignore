@@ -6,7 +6,6 @@
 # Build and runtime output
 tmp/
 bin/
-dist/
 node_modules/
 data/
 .env
