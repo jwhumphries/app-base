@@ -1,0 +1,13 @@
+# Files that templ/ and spa/ must carry byte for byte. Paths are relative to
+# each flavor directory.
+.golangci.yml
+.dockerignore
+.github/renovate.json
+frontend/eslint.config.js
+frontend/.prettierrc.json
+frontend/.prettierignore
+frontend/tsconfig.json
+frontend/tsconfig.node.json
+frontend/vitest.config.ts
+frontend/src/api/client.ts
+frontend/src/test/setup.ts

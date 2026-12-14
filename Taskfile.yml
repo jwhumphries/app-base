@@ -39,3 +39,15 @@ tasks:
     desc: Show which checks re-run after README, Go and .tsx edits
     cmds:
       - dagger/scripts/cache-demo.sh
+
+  spa:check:
+    desc: Run every check on the spa template
+    dir: spa
+    cmds:
+      - task check
+
+  spa:dev:
+    desc: Start the spa template's dev stack on http://localhost:8080
+    dir: spa
+    cmds:
+      - task dev
