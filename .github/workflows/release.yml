@@ -1,0 +1,296 @@
+name: release
+
+# Called by each app's release.yml on v* tags: verify-or-run the checks on
+# the tagged tree, publish the image once, push the Helm chart stamped with
+# its digest, and deploy that digest to fly.io when the caller opts in.
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: App directory holding dagger.json, chart/ and fly.toml, relative to the repo root
+        type: string
+        default: .
+      required-checks:
+        description: Comma list of checks the attestation must name
+        type: string
+        default: lint,test
+      allowed-signers-path:
+        description: allowed_signers path from the repo root, always read from main (default <working-directory>/.attest/allowed_signers)
+        type: string
+        default: ""
+      image:
+        description: Image without tag (default ghcr.io/<owner>/<dagger.json name>)
+        type: string
+        default: ""
+      platforms:
+        description: Comma list of image platforms
+        type: string
+        default: linux/amd64
+      chart-registry:
+        description: OCI registry for the chart (default oci://ghcr.io/<owner>/charts)
+        type: string
+        default: ""
+      fly:
+        description: Deploy the published digest to fly.io (needs the FLY_API_TOKEN secret)
+        type: boolean
+        default: false
+      fly-config:
+        description: fly.toml path, relative to working-directory
+        type: string
+        default: fly.toml
+    secrets:
+      FLY_API_TOKEN:
+        description: fly.io deploy token; required when fly is true
+        required: false
+    outputs:
+      verified:
+        description: "'true' when a valid attestation let the checks be skipped"
+        value: ${{ jobs.checks.outputs.verified }}
+      image:
+        description: Published image as repo@sha256:digest
+        value: ${{ jobs.publish.outputs.image }}
+      chart:
+        description: Pushed chart as oci ref@sha256:digest
+        value: ${{ jobs.publish.outputs.chart }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-base-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
+    env:
+      WORKDIR: ${{ inputs.working-directory }}
+      DAGGER_NO_NAG: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The attestation is for the PR head tree, not refs/pull/N/merge.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Fetch attestations and main's signers
+        run: |
+          git fetch --depth=1 --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          git fetch --depth=1 --no-tags origin '+refs/notes/checks:refs/notes/checks' \
+            || echo "::notice::remote has no refs/notes/checks"
+
+      - name: Verify attestation
+        id: verify
+        env:
+          REQUIRED: ${{ inputs.required-checks }}
+          ALLOWED_PATH: ${{ inputs.allowed-signers-path }}
+          NS: app-base-checks
+          SIG_BEGIN: "-----BEGIN SSH SIGNATURE-----"
+        run: |
+          set -uo pipefail
+          t="$(mktemp -d)"
+          out() { printf 'verified=%s\nreason=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; exit 0; }
+          fail() { echo "::warning::attestation INVALID: $1"; out false "invalid attestation ($1)"; }
+          if [ -z "$ALLOWED_PATH" ]; then
+            ALLOWED_PATH="${WORKDIR%/}/.attest/allowed_signers"
+            ALLOWED_PATH="${ALLOWED_PATH#./}"
+          fi
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "commit $(git rev-parse HEAD) tree $tree signers main:${ALLOWED_PATH} $(ssh -V 2>&1)"
+
+          if ! { git show "origin/main:${ALLOWED_PATH}" > "$t/allowed" 2>/dev/null && grep -q '^[^#[:space:]]' "$t/allowed"; }; then
+            echo "::notice::no keys in ${ALLOWED_PATH} on main"; out false "no signing keys in ${ALLOWED_PATH} on main"
+          fi
+          git diff --quiet origin/main HEAD -- "${ALLOWED_PATH}" \
+            || echo "::warning::${ALLOWED_PATH} differs on this ref; ignored, using main's copy"
+
+          note="$(git notes --ref=checks list "$tree" 2>/dev/null)" \
+            || { echo "::notice::no attestation for tree $tree"; out false "no attestation for tree ${tree:0:12}"; }
+          git cat-file blob "$note" > "$t/note"
+
+          [ "$(grep -cxF -- "$SIG_BEGIN" "$t/note")" = 1 ] || fail "need exactly one signature block"
+          awk -v b="$SIG_BEGIN" '$0==b{exit} {print}' "$t/note" > "$t/statement"
+          awk -v b="$SIG_BEGIN" '$0==b{f=1} f{print}' "$t/note" > "$t/sig"
+          field() { awk -v k="$1" '$1==k{sub(/^[^ ]+ /,""); print; n++} END{exit n!=1}' "$t/statement"; }
+          [ "$(head -1 "$t/statement")" = attest-v1 ] || fail "unknown statement version"
+          signer="$(field signer)" || fail "need exactly one signer"
+          st_tree="$(field tree)" || fail "need exactly one tree"
+          st_checks="$(field checks)" || fail "need exactly one checks line"
+          field module >/dev/null || fail "need exactly one module line"
+
+          ssh-keygen -Y verify -f "$t/allowed" -I "$signer" -n "$NS" -s "$t/sig" < "$t/statement" \
+            || fail "signature check failed for '$signer'"
+          [ "$st_tree" = "$tree" ] || fail "statement is for tree $st_tree"
+          IFS=, read -r -a req <<< "$REQUIRED"
+          for c in ${req[@]+"${req[@]}"}; do
+            case ",$st_checks," in *",$c,"*) ;; *) fail "check '$c' not attested" ;; esac
+          done
+          echo "verified tree $tree signed by $signer checks=$st_checks"
+          out true "attestation verified (signer $signer, checks $st_checks)"
+
+      - name: Skip checks (attestation verified)
+        if: steps.verify.outputs.verified == 'true'
+        env:
+          REASON: ${{ steps.verify.outputs.reason }}
+        run: |
+          echo "SKIPPED checks: $REASON"
+          echo "**Checks skipped**: $REASON" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Read Dagger engine version (no valid attestation)
+        id: engine
+        if: steps.verify.outputs.verified != 'true'
+        env:
+          REASON: ${{ steps.verify.outputs.reason }}
+        run: |
+          echo "**Checks ran**: $REASON" >> "$GITHUB_STEP_SUMMARY"
+          v="$(jq -r '.engineVersion // empty' "${WORKDIR}/dagger.json")"
+          [ -n "$v" ] || { echo "::error::${WORKDIR}/dagger.json has no engineVersion"; exit 1; }
+          echo "version=${v#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Dagger CLI (no valid attestation)
+        if: steps.verify.outputs.verified != 'true'
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: ${{ steps.engine.outputs.version }}
+
+      - name: Run checks (no valid attestation)
+        if: steps.verify.outputs.verified != 'true'
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          REASON: ${{ steps.verify.outputs.reason }}
+        run: |
+          echo "RUNNING checks: $REASON"
+          dagger --progress=plain check
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      image: ${{ steps.image.outputs.ref }}
+      chart: ${{ steps.chart.outputs.ref }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      DAGGER_NO_NAG: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Resolve version, image and chart registry
+        id: settings
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ inputs.image }}
+          CHART_REGISTRY: ${{ inputs.chart-registry }}
+        run: |
+          [ "$REF_TYPE" = tag ] || { echo "::error::release runs on v* tags, not $REF_TYPE $TAG"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::tag $TAG is not vX.Y.Z"; exit 1; }
+          owner="$(tr '[:upper:]' '[:lower:]' <<< "$OWNER")"
+          engine="$(jq -r '.engineVersion // empty' dagger.json)"
+          name="$(jq -r '.name // empty' dagger.json)"
+          [ -n "$engine" ] && [ -n "$name" ] || { echo "::error::dagger.json needs name and engineVersion"; exit 1; }
+          image="${IMAGE:-ghcr.io/$owner/$name}"
+          repo="$(yq '.image.repository' chart/values.yaml)"
+          [ "$repo" = "$image" ] || { echo "::error::chart/values.yaml image.repository is $repo, but the image is $image"; exit 1; }
+          tags="$TAG"
+          [[ "$TAG" == *-* ]] || tags="$TAG,latest"
+          tee -a "$GITHUB_OUTPUT" <<OUT
+          version=$TAG
+          tags=$tags
+          engine=${engine#v}
+          image=$image
+          chart-registry=${CHART_REGISTRY:-oci://ghcr.io/$owner/charts}
+          OUT
+
+      - name: Install Dagger CLI
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: ${{ steps.settings.outputs.engine }}
+
+      - name: Publish image
+        id: image
+        env:
+          IMAGE: ${{ steps.settings.outputs.image }}
+          TAGS: ${{ steps.settings.outputs.tags }}
+          VERSION: ${{ steps.settings.outputs.version }}
+          PLATFORMS: ${{ inputs.platforms }}
+          ACTOR: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          ref="$(dagger --progress=plain call app-base publish --image "$IMAGE" --tags "$TAGS" \
+            --version "$VERSION" --platforms "$PLATFORMS" --username "$ACTOR" --token env:REGISTRY_TOKEN)"
+          [[ "$ref" =~ ^.+@(sha256:[0-9a-f]{64})$ ]] || { echo "::error::publish returned '$ref'"; exit 1; }
+          printf 'ref=%s\ndigest=%s\n' "$ref" "${BASH_REMATCH[1]}" | tee -a "$GITHUB_OUTPUT"
+          echo "**Image**: \`$ref\` (tags $TAGS)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push chart stamped with the image digest
+        id: chart
+        env:
+          VERSION: ${{ steps.settings.outputs.version }}
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+          CHART_REGISTRY: ${{ steps.settings.outputs.chart-registry }}
+          ACTOR: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          ref="$(dagger --progress=plain call app-base chart-push --version "$VERSION" --image-digest "$IMAGE_REF" \
+            --registry "$CHART_REGISTRY" --username "$ACTOR" --token env:REGISTRY_TOKEN)"
+          [ -n "$ref" ] || { echo "::error::chart-push returned nothing"; exit 1; }
+          echo "ref=$ref" | tee -a "$GITHUB_OUTPUT"
+          echo "**Chart**: \`$ref\` (version ${VERSION#v})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest image provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.settings.outputs.image }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+
+  fly:
+    needs: publish
+    if: inputs.fly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      # renovate: datasource=github-releases depName=superfly/flyctl extractVersion=^v(?<version>.*)$
+      FLYCTL_VERSION: 0.5.34
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        with:
+          version: ${{ env.FLYCTL_VERSION }}
+
+      - name: Deploy the published digest to fly.io
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_CONFIG: ${{ inputs.fly-config }}
+          IMAGE_REF: ${{ needs.publish.outputs.image }}
+        run: |
+          [ -n "$FLY_API_TOKEN" ] || { echo "::error::fly is true but the caller passed no FLY_API_TOKEN secret"; exit 1; }
+          flyctl deploy --config "$FLY_CONFIG" --image "$IMAGE_REF" --ha=false --yes
+          echo "**fly.io**: deployed \`$IMAGE_REF\`" >> "$GITHUB_STEP_SUMMARY"

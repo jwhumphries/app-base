@@ -1,0 +1,135 @@
+name: checks
+
+# Verify-or-run, called by each app's ci.yml on pull_request. The release
+# workflow's checks job carries the same steps; .github/scripts/test-workflows.sh
+# fails CI if the two copies differ.
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: App directory holding dagger.json, relative to the repo root
+        type: string
+        default: .
+      required-checks:
+        description: Comma list of checks the attestation must name
+        type: string
+        default: lint,test
+      allowed-signers-path:
+        description: allowed_signers path from the repo root, always read from main (default <working-directory>/.attest/allowed_signers)
+        type: string
+        default: ""
+    outputs:
+      verified:
+        description: "'true' when a valid attestation let the checks be skipped"
+        value: ${{ jobs.checks.outputs.verified }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
+    env:
+      WORKDIR: ${{ inputs.working-directory }}
+      DAGGER_NO_NAG: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The attestation is for the PR head tree, not refs/pull/N/merge.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Fetch attestations and main's signers
+        run: |
+          git fetch --depth=1 --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          git fetch --depth=1 --no-tags origin '+refs/notes/checks:refs/notes/checks' \
+            || echo "::notice::remote has no refs/notes/checks"
+
+      - name: Verify attestation
+        id: verify
+        env:
+          REQUIRED: ${{ inputs.required-checks }}
+          ALLOWED_PATH: ${{ inputs.allowed-signers-path }}
+          NS: app-base-checks
+          SIG_BEGIN: "-----BEGIN SSH SIGNATURE-----"
+        run: |
+          set -uo pipefail
+          t="$(mktemp -d)"
+          out() { printf 'verified=%s\nreason=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; exit 0; }
+          fail() { echo "::warning::attestation INVALID: $1"; out false "invalid attestation ($1)"; }
+          if [ -z "$ALLOWED_PATH" ]; then
+            ALLOWED_PATH="${WORKDIR%/}/.attest/allowed_signers"
+            ALLOWED_PATH="${ALLOWED_PATH#./}"
+          fi
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "commit $(git rev-parse HEAD) tree $tree signers main:${ALLOWED_PATH} $(ssh -V 2>&1)"
+
+          if ! { git show "origin/main:${ALLOWED_PATH}" > "$t/allowed" 2>/dev/null && grep -q '^[^#[:space:]]' "$t/allowed"; }; then
+            echo "::notice::no keys in ${ALLOWED_PATH} on main"; out false "no signing keys in ${ALLOWED_PATH} on main"
+          fi
+          git diff --quiet origin/main HEAD -- "${ALLOWED_PATH}" \
+            || echo "::warning::${ALLOWED_PATH} differs on this ref; ignored, using main's copy"
+
+          note="$(git notes --ref=checks list "$tree" 2>/dev/null)" \
+            || { echo "::notice::no attestation for tree $tree"; out false "no attestation for tree ${tree:0:12}"; }
+          git cat-file blob "$note" > "$t/note"
+
+          [ "$(grep -cxF -- "$SIG_BEGIN" "$t/note")" = 1 ] || fail "need exactly one signature block"
+          awk -v b="$SIG_BEGIN" '$0==b{exit} {print}' "$t/note" > "$t/statement"
+          awk -v b="$SIG_BEGIN" '$0==b{f=1} f{print}' "$t/note" > "$t/sig"
+          field() { awk -v k="$1" '$1==k{sub(/^[^ ]+ /,""); print; n++} END{exit n!=1}' "$t/statement"; }
+          [ "$(head -1 "$t/statement")" = attest-v1 ] || fail "unknown statement version"
+          signer="$(field signer)" || fail "need exactly one signer"
+          st_tree="$(field tree)" || fail "need exactly one tree"
+          st_checks="$(field checks)" || fail "need exactly one checks line"
+          field module >/dev/null || fail "need exactly one module line"
+
+          ssh-keygen -Y verify -f "$t/allowed" -I "$signer" -n "$NS" -s "$t/sig" < "$t/statement" \
+            || fail "signature check failed for '$signer'"
+          [ "$st_tree" = "$tree" ] || fail "statement is for tree $st_tree"
+          IFS=, read -r -a req <<< "$REQUIRED"
+          for c in ${req[@]+"${req[@]}"}; do
+            case ",$st_checks," in *",$c,"*) ;; *) fail "check '$c' not attested" ;; esac
+          done
+          echo "verified tree $tree signed by $signer checks=$st_checks"
+          out true "attestation verified (signer $signer, checks $st_checks)"
+
+      - name: Skip checks (attestation verified)
+        if: steps.verify.outputs.verified == 'true'
+        env:
+          REASON: ${{ steps.verify.outputs.reason }}
+        run: |
+          echo "SKIPPED checks: $REASON"
+          echo "**Checks skipped**: $REASON" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Read Dagger engine version (no valid attestation)
+        id: engine
+        if: steps.verify.outputs.verified != 'true'
+        env:
+          REASON: ${{ steps.verify.outputs.reason }}
+        run: |
+          echo "**Checks ran**: $REASON" >> "$GITHUB_STEP_SUMMARY"
+          v="$(jq -r '.engineVersion // empty' "${WORKDIR}/dagger.json")"
+          [ -n "$v" ] || { echo "::error::${WORKDIR}/dagger.json has no engineVersion"; exit 1; }
+          echo "version=${v#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Dagger CLI (no valid attestation)
+        if: steps.verify.outputs.verified != 'true'
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: ${{ steps.engine.outputs.version }}
+
+      - name: Run checks (no valid attestation)
+        if: steps.verify.outputs.verified != 'true'
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          REASON: ${{ steps.verify.outputs.reason }}
+        run: |
+          echo "RUNNING checks: $REASON"
+          dagger --progress=plain check
