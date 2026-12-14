@@ -1,6 +1,33 @@
 # app-base
 
-Base for Go + templ/React apps: two runnable template apps, a shared Dagger
-module, a dev image, canonical configs and docs.
+The base for jwhumphries Go web apps: two runnable template apps (templ-first
+and React-first), the shared Dagger module they build with, the dev image
+they run in, the canonical lint configs and the docs for the stack. New apps
+are copied out of a template; existing apps migrate onto it.
 
-Work in progress.
+## Layout
+
+| Path | What |
+|---|---|
+| `templ/` | template app: Go + templ + htmx + React islands (Vite) |
+| `spa/` | template app: React SPA (Vite) + Go JSON API |
+| `dagger/` | shared Dagger module and its tests |
+| `image/` | dev image, `ghcr.io/jwhumphries/app-base-dev` |
+| `attest/` | sign and verify check attestations |
+| `docs/` | stack, conventions, CI, Renovate, deploy and migration docs |
+| `.github/workflows/` | app-base's own CI, and later the reusable workflows |
+| `Taskfile.yml` | go-task entry point (`task` lists tasks) |
+
+## Status
+
+Early. The dev image, its CI and the repo layout exist. The Dagger module,
+template apps, attestation tool and docs are still to come.
+
+## Quick start
+
+Needs docker and [go-task](https://taskfile.dev).
+
+```sh
+task image:build     # build the dev image locally
+task image:versions  # print the tool versions inside it
+```
