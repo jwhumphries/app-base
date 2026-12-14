@@ -1,0 +1,26 @@
+package components
+
+// ConfirmModal is a trigger button and its <dialog>. frontend/src/dialogs.ts
+// opens the dialog with showModal() for any [data-dialog-open] button.
+templ ConfirmModal(p ConfirmModalProps) {
+	<button type="button" class="btn btn-ghost btn-sm" data-dialog-open={ p.ID } aria-label={ p.TriggerAria }>
+		{ p.TriggerLabel }
+	</button>
+	<dialog id={ p.ID } class="modal" aria-labelledby={ p.ID + "-title" }>
+		<div class="modal-box">
+			<h3 id={ p.ID + "-title" } class="text-lg font-bold">{ p.Title }</h3>
+			if p.Message != "" {
+				<p class="py-4">{ p.Message }</p>
+			}
+			<div class="modal-action">
+				<form method="dialog">
+					<button type="submit" class="btn">Cancel</button>
+				</form>
+				<button type="button" class="btn btn-error" { p.ConfirmAttrs... }>{ p.ConfirmLabel }</button>
+			</div>
+		</div>
+		<form method="dialog" class="modal-backdrop">
+			<button type="submit">close</button>
+		</form>
+	</dialog>
+}

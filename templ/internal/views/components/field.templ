@@ -1,0 +1,32 @@
+package components
+
+templ Field(p FieldProps) {
+	<fieldset class={ "fieldset", p.Class }>
+		<label class="fieldset-legend" for={ p.ID }>{ p.Label }</label>
+		if p.Multiline {
+			<textarea
+				id={ p.ID }
+				name={ p.Name }
+				class={ "textarea w-full", templ.KV("textarea-error", p.Error != "") }
+				if p.Error != "" {
+					aria-invalid="true"
+					aria-describedby={ p.ID + "-error" }
+				}
+			>{ p.Value }</textarea>
+		} else {
+			<input
+				id={ p.ID }
+				name={ p.Name }
+				value={ p.Value }
+				class={ "input w-full", templ.KV("input-error", p.Error != "") }
+				if p.Error != "" {
+					aria-invalid="true"
+					aria-describedby={ p.ID + "-error" }
+				}
+			/>
+		}
+		if p.Error != "" {
+			<p id={ p.ID + "-error" } class="label text-error">{ p.Error }</p>
+		}
+	</fieldset>
+}

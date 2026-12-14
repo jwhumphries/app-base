@@ -1,0 +1,16 @@
+{
+  "name": "blank-slate",
+  "engineVersion": "v0.21.12",
+  "toolchains": [
+    {
+      "name": "app-base",
+      "source": "../dagger",
+      "customizations": [
+        {"argument": "source", "defaultPath": "/templ"},
+        {"argument": "appName", "default": "blank-slate"},
+        {"argument": "templ", "default": "true"},
+        {"argument": "dataDir", "default": "/data"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@plugin 'daisyui' {
+  themes:
+    light --default,
+    dark --prefersdark;
+}
+
+/* Tailwind does not see templ files outside the Vite root on its own. */
+@source '../../internal/**/*.templ';

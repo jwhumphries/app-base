@@ -1,0 +1,51 @@
+# task dev: Vite on http://localhost:8080 serves /static/ with HMR and
+# proxies every other path to the Go server, which air rebuilds (templ
+# generate + go build -tags dev) on every .go or .templ change.
+name: blank-slate
+
+x-dev-image: &dev-image ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
+
+services:
+  app:
+    image: *dev-image
+    working_dir: /app
+    command: air -c .air.toml
+    environment:
+      BLANK_SLATE_DB_PATH: /data/blank_slate.db
+      BLANK_SLATE_LOG_LEVEL: debug
+      BLANK_SLATE_DEV_RELOAD_URL: http://vite:5173/__dev/reload
+    volumes:
+      - .:/app
+      - go-mod:/cache/go-mod
+      - go-build:/cache/go-build
+      - data:/data
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 5s
+      start_period: 10m
+      start_interval: 2s
+
+  vite:
+    image: *dev-image
+    working_dir: /app/frontend
+    command: sh -c "bun install --frozen-lockfile && exec bun --bun vite"
+    volumes:
+      - .:/app
+      - bun-cache:/cache/bun
+      - node-modules:/app/frontend/node_modules
+    ports:
+      - "8080:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5173/static/@vite/client"]
+      interval: 5s
+      start_period: 10m
+      start_interval: 2s
+
+volumes:
+  go-mod:
+  go-build:
+  bun-cache:
+  node-modules:
+  data:
