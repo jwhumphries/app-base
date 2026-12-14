@@ -1,5 +1,94 @@
 # dagger
 
-The shared Dagger module (Go SDK) with its tests: check, lint, test,
-generate, build, release and publish functions. Apps reference it from their
-`dagger.json` toolchains entry instead of carrying their own pipeline code.
+The shared Dagger module (Go SDK, engine v0.21.12) that checks, builds and
+releases app-base apps. Apps carry no Dagger code: their `dagger.json` has a
+`toolchains` entry and sets the module's constructor arguments as
+customizations.
+
+## Use it from an app
+
+```json
+{
+  "name": "my-app",
+  "engineVersion": "v0.21.12",
+  "toolchains": [
+    {
+      "name": "app-base",
+      "source": "github.com/jwhumphries/app-base/dagger@v0.1.0",
+      "customizations": [
+        {"argument": "templ", "default": "true"},
+        {"argument": "dataDir", "default": "/data"},
+        {"argument": "chownData", "default": "true"}
+      ]
+    }
+  ]
+}
+```
+
+Then `dagger check` (or `dagger call app-base check`), `dagger call app-base
+build --version v1.2.3 export --path bin/my-app`, and so on.
+`dagger call app-base settings` prints the resolved settings.
+
+Customization keys (all optional; list values are comma-separated text,
+booleans are `"true"`/`"false"`):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `source` (`defaultPath`) | `/` (git root) | App root; app-base's own templates set it |
+| `appName` | last element of the go.mod module path | Binary and chart name |
+| `cmdPath` | `./cmd/<appName>` | Main package |
+| `versionVar` | `version.Version` | `-X <module>/<versionVar>=<version>` |
+| `frontendDir` | `frontend` | Vite app with `package.json` and `bun.lock` |
+| `distPath` | `internal/static/dist` | Vite output, embedded by Go |
+| `templ` | `false` | Run `go generate ./...` before compiling |
+| `race` | `true` | `go test -race` |
+| `hook` | none | Command run after the Vite build, before `go build` (SSG) |
+| `goInclude` | none | Extra globs Go needs, such as `go:embed` inputs |
+| `chartDir` | `chart` | Helm chart; `values.yaml` needs an `image.digest` key |
+| `dataDir` | none | Directory in the release image owned by the app user |
+| `chownData` | `false` | Start as root, chown `dataDir`, then drop to the app user |
+
+## Functions
+
+- `check`: every check below in parallel; reports every failure.
+- `lint-go`, `test-go [--run] [--pkg]`, `lint-js`, `typecheck`,
+  `format-check`, `test-js`: one check each. The bun checks run the
+  `lint`, `typecheck`, `format:check` and `test` package scripts.
+- `generate`: templ output and the Vite build, to export over the app.
+- `build [--version] [--platform]`: static binary, frontend embedded.
+- `release [--version] [--platform]`: alpine image, non-root `app` user.
+- `publish --image --tags [--platforms] [--username --token]`: pushes the
+  release image, returns `image@sha256:…`.
+- `chart --version --image-digest`, `chart-push … --registry oci://…`.
+- `fmt`: gofmt/goimports, `templ fmt` and prettier, as a changeset.
+- `go-check-base`, `go-build-base`, `bun-base`, `go-source`,
+  `frontend-source`, `frontend`: building blocks for an app's own module.
+
+## Cache rules
+
+1. Each check gets only its sources: Go checks get Go files, `go.mod`,
+   `go.sum`, `.templ` files and the dist `.gitkeep`; bun checks get only
+   `frontendDir`.
+2. A complete `+ignore` list on `source`.
+3. `bun install --frozen-lockfile` from `package.json` and `bun.lock`
+   before the source copy; `go mod download` before the Go source copy.
+4. Every image is a digest-pinned constant with a `// renovate:` marker.
+5. Cache volumes for the Go module and build caches, golangci-lint and bun.
+6. Go lint and test run in the golangci-lint image, whose Go matches the
+   linter; Go and golangci-lint move together.
+
+`task dagger:cache-demo` shows it. Measured 2026-12-14 on an M4 Pro:
+
+| Step | Isolated engine | Warm engine | Execs that ran |
+|---|---|---|---|
+| First run | 84.8 s | 0.9 s | all |
+| No change | 0.6 s | 0.7 s | none |
+| README edit | 0.6 s | 0.8 s | none |
+| Go edit | 0.9 s | 1.1 s | Go lint, Go test |
+| `.tsx` edit | 2.0 s | 2.0 s | the four bun scripts |
+
+## Tests
+
+`task dagger:test` runs `tests/` against the fixture apps in `testdata/`.
+`task dagger:check-fixtures` runs `dagger check` in each fixture through its
+`toolchains` entry.
