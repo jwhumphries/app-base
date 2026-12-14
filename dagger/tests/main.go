@@ -55,7 +55,9 @@ func (m *Tests) All(ctx context.Context) error {
 		{"build-templ", m.BuildTempl},
 		{"release-non-root", m.ReleaseNonRoot},
 		{"release-chown-data", m.ReleaseChownData},
+		{"release-cross-platform", m.ReleaseCrossPlatform},
 		{"chart", m.Chart},
+		{"chart-push", m.ChartPush},
 		{"fmt", m.Fmt},
 	}
 	errs := make([]error, len(tests))
@@ -346,4 +348,43 @@ func tail(s string, n int) string {
 		return s
 	}
 	return strings.Join(lines[len(lines)-n:], "\n")
+}
+
+func (m *Tests) ChartPush(ctx context.Context) error {
+	reg, err := dag.Container().From(registryImage).WithExposedPort(5000).AsService().Start(ctx)
+	if err != nil {
+		return err
+	}
+	defer reg.Stop(ctx)
+	host, err := reg.Endpoint(ctx)
+	if err != nil {
+		return err
+	}
+	ref, err := spa(m.spaSource()).ChartPush(ctx, "v1.5.0", "x@"+testDigest, "oci://"+host+"/charts",
+		dagger.AppBaseChartPushOpts{PlainHTTP: true})
+	if err != nil {
+		return err
+	}
+	return wantContains(ref, host+"/charts/spa-fixture:1.5.0@sha256:")
+}
+
+func (m *Tests) ReleaseCrossPlatform(ctx context.Context) error {
+	for _, p := range []dagger.Platform{"linux/amd64", "linux/arm64"} {
+		ctr := spa(m.spaSource()).Release(dagger.AppBaseReleaseOpts{Version: "v4.0.0", Platform: p})
+		out, err := ctr.WithExec([]string{"--version"}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).Stdout(ctx)
+		if err != nil {
+			return fmt.Errorf("%s: %w", p, err)
+		}
+		if err := wantContains(out, "v4.0.0"); err != nil {
+			return fmt.Errorf("%s: %w", p, err)
+		}
+		got, err := ctr.Platform(ctx)
+		if err != nil {
+			return err
+		}
+		if got != p {
+			return fmt.Errorf("platform = %s, want %s", got, p)
+		}
+	}
+	return nil
 }
