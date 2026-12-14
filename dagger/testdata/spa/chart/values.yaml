@@ -1,0 +1,4 @@
+image:
+  repository: ghcr.io/jwhumphries/spa-fixture
+  # Set by the release pipeline.
+  digest: ""

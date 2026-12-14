@@ -1,0 +1,3 @@
+/internal/static/dist/*
+!/internal/static/dist/.gitkeep
+/frontend/node_modules/
