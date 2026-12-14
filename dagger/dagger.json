@@ -1,0 +1,12 @@
+{
+  "name": "app-base",
+  "engineVersion": "v0.21.12",
+  "sdk": {
+    "source": "go"
+  },
+  "include": [
+    "!testdata",
+    "!tests",
+    "!scripts"
+  ]
+}
