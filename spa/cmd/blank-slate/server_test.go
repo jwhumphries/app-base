@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/labstack/echo/v5"
+	"github.com/spf13/afero"
 
 	"github.com/jwhumphries/app-base/spa/internal/config"
 	"github.com/jwhumphries/app-base/spa/internal/handlers"
@@ -152,7 +153,7 @@ func TestServerErrorIsLoggedWithCause(t *testing.T) {
 }
 
 func TestVersionFlag(t *testing.T) {
-	cmd := newRootCmd()
+	cmd := newRootCmd(afero.NewMemMapFs())
 	out := &bytes.Buffer{}
 	cmd.SetOut(out)
 	cmd.SetArgs([]string{"--version"})

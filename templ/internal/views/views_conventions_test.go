@@ -2,13 +2,13 @@ package views
 
 import (
 	"bytes"
-	"io/fs"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/spf13/afero"
 )
 
 // The mechanical templ conventions. Rationale: app-base docs, templ structure.
@@ -31,6 +31,7 @@ var templRules = []struct {
 }
 
 var (
+	srcFS       = afero.NewReadOnlyFs(afero.NewOsFs())
 	templDecl   = regexp.MustCompile(`(?m)^templ (\w+)\(`)
 	layoutCall  = regexp.MustCompile(`@Layout\(`)
 	importBlock = regexp.MustCompile(`(?s)import \(.*?\)|import "[^"]+"`)
@@ -39,11 +40,11 @@ var (
 func templFiles(t *testing.T) map[string]string {
 	t.Helper()
 	files := map[string]string{}
-	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".templ") {
+	err := afero.Walk(srcFS, ".", func(path string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() || !strings.HasSuffix(path, ".templ") {
 			return err
 		}
-		b, err := os.ReadFile(path)
+		b, err := afero.ReadFile(srcFS, path)
 		files[path] = string(b)
 		return err
 	})
@@ -85,13 +86,13 @@ func templBodies(src string) map[string]string {
 }
 
 func TestPagesAreNamedPageAndTested(t *testing.T) {
-	tests, err := filepath.Glob("*_test.go")
+	tests, err := afero.Glob(srcFS, "*_test.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var testSrc strings.Builder
 	for _, f := range tests {
-		b, err := os.ReadFile(f)
+		b, err := afero.ReadFile(srcFS, f)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +112,7 @@ func TestPagesAreNamedPageAndTested(t *testing.T) {
 }
 
 func TestComponentsImportNothingInternal(t *testing.T) {
-	files, err := filepath.Glob("components/*")
+	files, err := afero.Glob(srcFS, "components/*")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +120,7 @@ func TestComponentsImportNothingInternal(t *testing.T) {
 		if !strings.HasSuffix(f, ".go") && !strings.HasSuffix(f, ".templ") || strings.HasSuffix(f, "_templ.go") {
 			continue
 		}
-		b, err := os.ReadFile(f)
+		b, err := afero.ReadFile(srcFS, f)
 		if err != nil {
 			t.Fatal(err)
 		}

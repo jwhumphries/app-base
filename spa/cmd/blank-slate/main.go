@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
 
 	"github.com/jwhumphries/app-base/spa/internal/config"
@@ -13,13 +14,13 @@ import (
 )
 
 func main() {
-	if err := newRootCmd().ExecuteContext(context.Background()); err != nil {
+	if err := newRootCmd(afero.NewOsFs()).ExecuteContext(context.Background()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func newRootCmd() *cobra.Command {
+func newRootCmd(fsys afero.Fs) *cobra.Command {
 	var configFile string
 	cmd := &cobra.Command{
 		Use:           "blank-slate",
@@ -29,7 +30,7 @@ func newRootCmd() *cobra.Command {
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, err := config.Load(configFile)
+			cfg, err := config.Load(fsys, configFile)
 			if err != nil {
 				return err
 			}
