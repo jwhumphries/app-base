@@ -2,11 +2,9 @@
 # server, which air rebuilds on every .go change.
 name: blank-slate
 
-x-dev-image: &dev-image ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
-
 services:
   app:
-    image: *dev-image
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
     working_dir: /app
     command: air -c .air.toml
     environment:
@@ -26,7 +24,7 @@ services:
       start_interval: 2s
 
   vite:
-    image: *dev-image
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
     working_dir: /app/frontend
     command: sh -c "bun install --frozen-lockfile && exec bun --bun vite"
     volumes:
