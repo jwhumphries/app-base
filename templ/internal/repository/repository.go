@@ -27,7 +27,7 @@ type Repo struct {
 // migrates the schema. Use ":memory:" for tests.
 func Open(path string) (*Repo, error) {
 	if path != ":memory:" {
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil { //nolint:forbidigo // SQLite opens path on the real disk, so its directory must exist there
 			return nil, fmt.Errorf("create database directory: %w", err)
 		}
 	}

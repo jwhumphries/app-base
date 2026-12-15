@@ -1,10 +1,11 @@
 package config
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/afero"
 )
 
 func TestLoad(t *testing.T) {
@@ -53,17 +54,21 @@ func TestLoad(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Chdir(t.TempDir())
 			for k, v := range tt.env {
 				t.Setenv(k, v)
 			}
+			fsys := afero.NewMemMapFs()
 			if tt.yaml != "" {
-				if err := os.WriteFile("blank-slate.yaml", []byte(tt.yaml), 0o600); err != nil {
+				path, err := filepath.Abs("blank-slate.yaml")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := afero.WriteFile(fsys, path, []byte(tt.yaml), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			}
 
-			got, err := Load("")
+			got, err := Load(fsys, "")
 
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -82,18 +87,19 @@ func TestLoad(t *testing.T) {
 }
 
 func TestLoadExplicitFileMustExist(t *testing.T) {
-	if _, err := Load(filepath.Join(t.TempDir(), "missing.yaml")); err == nil {
+	if _, err := Load(afero.NewMemMapFs(), "/etc/blank-slate/missing.yaml"); err == nil {
 		t.Fatal("Load of a missing --config file succeeded, want an error")
 	}
 }
 
 func TestLoadExplicitFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "custom.yml")
-	if err := os.WriteFile(path, []byte("addr: :7000\n"), 0o600); err != nil {
+	fsys := afero.NewMemMapFs()
+	path := "/etc/blank-slate/custom.yml"
+	if err := afero.WriteFile(fsys, path, []byte("addr: :7000\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
-	cfg, err := Load(path)
+	cfg, err := Load(fsys, path)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

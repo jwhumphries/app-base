@@ -36,7 +36,9 @@ Each step leaves the app releasable.
 5. **Lint configs and their fixes.** Copy `.golangci.yml`,
    `frontend/eslint.config.js`, `tsconfig*.json`, `.prettierrc.json` byte for
    byte. Fix the violations in follow-up PRs by area; never weaken the
-   config. Expected counts are in the per-app sections.
+   config. Expected counts are in the per-app sections; they predate the
+   2026-12-15 afero rule, so expect extra `forbidigo` hits for raw `os`
+   file calls (move them behind an injected `afero.Fs`).
 6. **Workflows and hook.** The flavor's `.github/workflows/ci.yml` and
    `release.yml` (pinned to the current app-base release), `.githooks/`,
    `.attest/allowed_signers`, `task setup`, and `go get -tool
@@ -90,7 +92,7 @@ becomes `version.Version` in step 1 or 2, whichever first touches ldflags.
   `.templ` files in the CSS. htmx moves from unpkg to a bun dependency.
   air's `post_cmd` reload hook is wrong (it runs only when air exits); the
   flavor's reload ping replaces it.
-- Untrack `static/js/bundle.js` and its map; drop the afero `static_dev.go`.
+- Untrack `static/js/bundle.js` and its map; drop `static_dev.go` (its `dev`-tag disk FS; Vite serves dev assets now).
 - 13 handler files live in `cmd/readwillbe`: move them to
   `internal/handlers`.
 - Go lint, 113: `forbidigo` 44 (22 viper and getenv reads in

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/spf13/afero"
 	"github.com/spf13/viper"
 )
 
@@ -24,10 +25,11 @@ type Config struct {
 }
 
 // Load reads the defaults, then blank-slate.yaml in the working directory or
-// the file given, then the environment. A missing default file is fine; a
-// missing file that was asked for is an error.
-func Load(file string) (Config, error) {
+// the file given, both from fsys, then the environment. A missing default
+// file is fine; a missing file that was asked for is an error.
+func Load(fsys afero.Fs, file string) (Config, error) {
 	v := viper.New()
+	v.SetFs(fsys)
 	v.SetDefault("addr", ":8080")
 	v.SetDefault("log_level", "info")
 	v.SetDefault("db_path", "/data/blank_slate.db")

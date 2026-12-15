@@ -51,7 +51,7 @@ linters:
             - pkg: "log$"
               desc: use log/slog
             - pkg: io/ioutil
-              desc: use io and os
+              desc: use io and an injected afero.Fs
             - pkg: golang.org/x/crypto/bcrypt
               desc: hash passwords with github.com/alexedwards/argon2id
             - pkg: github.com/stretchr/testify
@@ -60,8 +60,6 @@ linters:
               desc: write a small fake in the _test.go file
             - pkg: go.uber.org/mock
               desc: write a small fake in the _test.go file
-            - pkg: github.com/spf13/afero
-              desc: take an fs.FS and use testing/fstest
         gorm-only-in-repository:
           files:
             - $all
@@ -102,6 +100,10 @@ linters:
           msg: read config once into the typed Config in internal/config
         - pattern: ^os\.(Getenv|LookupEnv)$
           msg: config comes from viper under the app env prefix (internal/config)
+        - pattern: ^os\.(Open|OpenFile|OpenRoot|OpenInRoot|Create|CreateTemp|ReadFile|WriteFile|ReadDir|Mkdir|MkdirAll|MkdirTemp|Remove|RemoveAll|Rename|Stat|Lstat|Chmod|Chown|Lchown|Chtimes|Symlink|Link|Readlink|Truncate|DirFS|CopyFS)$
+          msg: do file I/O through an injected afero.Fs (afero.NewMemMapFs in tests)
+        - pattern: ^filepath\.(Glob|Walk|WalkDir)$
+          msg: do file I/O through an injected afero.Fs (afero.Glob, afero.Walk)
       analyze-types: true
 
     gosec:
@@ -176,7 +178,7 @@ linters:
       # The config package is the one place that reads viper and the environment.
       - path: (^|/)internal/config/
         linters: [forbidigo]
-        text: (viper|os)\.
+        text: (viper|os)\.(Get|IsSet|AllSettings|Unmarshal|LookupEnv)
       # httptest.NewRequest is fine in handler tests; noctx targets outbound calls.
       - path: _test\.go
         linters: [gosec, gochecknoglobals, noctx]
