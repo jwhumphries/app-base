@@ -51,7 +51,7 @@ linters:
             - pkg: "log$"
               desc: use log/slog
             - pkg: io/ioutil
-              desc: use io and os
+              desc: use io and an injected afero.Fs
             - pkg: golang.org/x/crypto/bcrypt
               desc: hash passwords with github.com/alexedwards/argon2id
             - pkg: github.com/stretchr/testify
