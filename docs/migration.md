@@ -52,7 +52,10 @@ Each step leaves the app releasable.
 8. **Deploy files.** `fly.toml` and `chart/` from the reference copy, keeping
    the app's region, sizing and volume name; `task release:tag` replaces any
    version file ([deploy-fly.md](deploy-fly.md),
-   [deploy-helm.md](deploy-helm.md)).
+   [deploy-helm.md](deploy-helm.md)). Keep the template's
+   `rollingUpdate: null` under `strategy`: an existing Deployment that used
+   RollingUpdate keeps that field under server-side apply (ArgoCD), and the
+   switch to `Recreate` is rejected with `spec.strategy.rollingUpdate: Forbidden`.
 9. **Slim AGENTS.md.** The flavor's AGENTS.md plus the app's real deviations
    from app-base; drop links to style-guides and anything the docs here
    already say. `CLAUDE.md` is a symlink to it, if kept.

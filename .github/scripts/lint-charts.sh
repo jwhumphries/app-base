@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # helm lint and helm template for each flavor's chart, in the Helm image the
-# Dagger module pins, and assert the image is rendered by digest when set.
+# Dagger module pins, and assert the image is rendered by digest when set and
+# that Recreate clears rollingUpdate.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -17,5 +18,6 @@ for flavor in spa templ; do
   out="$(helm template rel "$chart" --set image.digest="$digest" --set ingress.enabled=true --set existingSecret=app-env)"
   grep -q "image: \"ghcr.io/jwhumphries/blank-slate@$digest\"" <<< "$out" || { echo "$chart: image not rendered by digest"; exit 1; }
   grep -q "image: \"ghcr.io/jwhumphries/blank-slate:latest\"" <<< "$(helm template rel "$chart")" || { echo "$chart: tag fallback broken"; exit 1; }
+  grep -A1 "type: Recreate" <<< "$out" | grep -q "rollingUpdate: null" || { echo "$chart: Recreate must null rollingUpdate for server-side apply"; exit 1; }
   echo "ok   $chart"
 done
