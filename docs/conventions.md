@@ -52,12 +52,13 @@ Configs: `.golangci.yml`, `frontend/eslint.config.js`,
 | Switches over enums are exhaustive (`default` counts) | lint: `exhaustive` |
 | gosec findings are fixed or carry a reasoned nolint | lint: `gosec` (G104 off: errcheck covers it) |
 | `io/ioutil` is gone | lint: `depguard` |
+| Runtime file I/O goes through an injected `afero.Fs` (`afero.NewOsFs()` from `main`, `afero.NewMemMapFs()` in tests), never `os` or `filepath.Glob`/`Walk`; embedded assets stay `fs.FS`; raw `os` only where afero cannot do the job, with a reasoned `//nolint:forbidigo` | lint: `forbidigo` |
 
 ### Tests
 
 | Rule | Enforced by |
 |---|---|
-| stdlib `testing` only: no testify, gomock, afero | lint: `depguard` (ReadWillBe exempt while it converts) |
+| stdlib `testing` only: no testify, gomock | lint: `depguard` (ReadWillBe exempt while it converts) |
 | Helpers take `t` first and call `t.Helper()` | lint: `thelper` |
 | `t.TempDir()`, `t.Context()`, `t.Chdir()` over the os and context versions | lint: `usetesting` |
 | `t.Setenv` over `os.Setenv` | judgement: `usetesting` `os-setenv` is not enabled |
