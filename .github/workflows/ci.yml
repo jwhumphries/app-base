@@ -110,10 +110,22 @@ jobs:
     env:
       DAGGER_NO_NAG: "1"
       DO_NOT_TRACK: "1"
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Note anonymous Docker Hub pulls
+        if: env.DOCKERHUB_USERNAME == ''
+        run: echo "::notice::no DOCKERHUB_USERNAME secret; Docker Hub pulls are anonymous and may be rate limited"
 
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
@@ -138,10 +150,22 @@ jobs:
     env:
       DAGGER_NO_NAG: "1"
       DO_NOT_TRACK: "1"
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Note anonymous Docker Hub pulls
+        if: env.DOCKERHUB_USERNAME == ''
+        run: echo "::notice::no DOCKERHUB_USERNAME secret; Docker Hub pulls are anonymous and may be rate limited"
 
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
@@ -160,10 +184,22 @@ jobs:
     env:
       DAGGER_NO_NAG: "1"
       DO_NOT_TRACK: "1"
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Note anonymous Docker Hub pulls
+        if: env.DOCKERHUB_USERNAME == ''
+        run: echo "::notice::no DOCKERHUB_USERNAME secret; Docker Hub pulls are anonymous and may be rate limited"
 
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1

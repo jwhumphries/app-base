@@ -42,6 +42,12 @@ on:
       FLY_API_TOKEN:
         description: fly.io deploy token; required when fly is true
         required: false
+      DOCKERHUB_USERNAME:
+        description: Docker Hub user for the read-only access token; avoids anonymous pull limits
+        required: false
+      DOCKERHUB_TOKEN:
+        description: Read-only Docker Hub access token; avoids anonymous pull limits
+        required: false
     outputs:
       verified:
         description: "'true' when a valid attestation let the checks be skipped"
@@ -72,6 +78,7 @@ jobs:
       WORKDIR: ${{ inputs.working-directory }}
       DAGGER_NO_NAG: "1"
       DO_NOT_TRACK: "1"
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,6 +160,17 @@ jobs:
           [ -n "$v" ] || { echo "::error::${WORKDIR}/dagger.json has no engineVersion"; exit 1; }
           echo "version=${v#v}" >> "$GITHUB_OUTPUT"
 
+      - name: Log in to Docker Hub (no valid attestation)
+        if: steps.verify.outputs.verified != 'true' && env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Note anonymous Docker Hub pulls (no valid attestation)
+        if: steps.verify.outputs.verified != 'true' && env.DOCKERHUB_USERNAME == ''
+        run: echo "::notice::no DOCKERHUB_USERNAME secret; Docker Hub pulls are anonymous and may be rate limited"
+
       - name: Install Dagger CLI (no valid attestation)
         if: steps.verify.outputs.verified != 'true'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
@@ -186,6 +204,7 @@ jobs:
     env:
       DAGGER_NO_NAG: "1"
       DO_NOT_TRACK: "1"
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -219,6 +238,17 @@ jobs:
           image=$image
           chart-registry=${CHART_REGISTRY:-oci://ghcr.io/$owner/charts}
           OUT
+
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Note anonymous Docker Hub pulls
+        if: env.DOCKERHUB_USERNAME == ''
+        run: echo "::notice::no DOCKERHUB_USERNAME secret; Docker Hub pulls are anonymous and may be rate limited"
 
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1

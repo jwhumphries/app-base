@@ -3,7 +3,8 @@
 # identical in checks.yml and release.yml, and its fetch and verify scripts,
 # extracted with yq and run as GitHub runs them, must agree with `attest verify`
 # on valid, missing, tampered and wrong-key notes. The release settings step
-# must accept only vX.Y.Z tags. Needs git, ssh-keygen, yq (mikefarah), go.
+# must accept only vX.Y.Z tags, and every job that installs Dagger must log in
+# to Docker Hub first. Needs git, ssh-keygen, yq (mikefarah), go.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -14,6 +15,18 @@ if ! diff <(yq '.jobs.checks' "$wf/checks.yml") <(yq '.jobs.checks' "$wf/release
   echo "FAIL: jobs.checks differs between checks.yml and release.yml"
   fails=1
 fi
+
+# Every job that installs Dagger logs in to Docker Hub first, so the engine's
+# docker.io pulls are not anonymous when the caller passes the secrets.
+for f in checks.yml release.yml ci.yml; do
+  missing="$(yq '.jobs | to_entries[] | select(.value.steps[]?.uses // "" | test("^dagger/dagger-for-github@"))
+    | select(([.value.steps[] | select(.uses // "" | test("^(docker/login-action|dagger/dagger-for-github)@")) | .uses][0] // "")
+      | test("^docker/login-action@") | not) | .key' "$wf/$f")"
+  if [ -n "$missing" ]; then
+    echo "FAIL: $f jobs install Dagger without a Docker Hub login first: ${missing//$'\n'/ }"
+    fails=1
+  fi
+done
 
 t="$(mktemp -d)"
 trap 'rm -rf "$t"' EXIT
