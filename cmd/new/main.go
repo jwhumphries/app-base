@@ -298,6 +298,7 @@ Not done for you:
   gh repo create %s --private --source . --push
   branch protection or a ruleset on main requiring the "checks / checks" status
   add the repo to the central Renovate list in renovate-config
+  gh secret set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (read-only Docker Hub token, docs/ci.md)
   fly apps create %s && fly volumes create %s_data, then FLY_API_TOKEN and fly: true
   (docs/deploy-fly.md); the chart publishes to oci://ghcr.io/%s/charts on release
 `, dir, commit, repo, s.Name.Kebab, s.Name.Snake, strings.ToLower(s.Owner))
