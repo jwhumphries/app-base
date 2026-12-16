@@ -17,9 +17,11 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: jwhumphries/app-base/.github/workflows/release.yml@72241757aa2994bc8ca963ffa0187f3c37b8f8d5 # v0.3.0
+    uses: jwhumphries/app-base/.github/workflows/release.yml@e612ba2d43e0205735961a8ce44e3c5129ad390c # v0.3.1
     with:
       # Set to true after the one-time fly.io setup in app-base docs/deploy-fly.md.
       fly: false
     secrets:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

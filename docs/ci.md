@@ -57,8 +57,12 @@ gh secret set DOCKERHUB_USERNAME --body <docker hub user>
 gh secret set DOCKERHUB_TOKEN    # paste the token
 ```
 
-The app's callers pass both: in `ci.yml` add this block to the `checks` job,
-and in `release.yml` add the two lines beside `FLY_API_TOKEN`:
+A secret with stray whitespace or a newline makes `docker/login-action` fail
+with "malformed HTTP Authorization header".
+
+Apps scaffolded from v0.3.1 or later already pass both. An older app adds
+them when it re-pins: in `ci.yml` add this block to the `checks` job, and in
+`release.yml` add the two lines beside `FLY_API_TOKEN`:
 
 ```yaml
     secrets:
