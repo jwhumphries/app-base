@@ -79,6 +79,9 @@ gh repo create jwhumphries/my-app --private --source . --push
 - Protect `main` (ruleset or branch protection): require a pull request, the
   status check `checks / checks`, and branches up to date. Turn on "Allow
   auto-merge" so Renovate can merge its PRs ([ci.md](ci.md)).
+- Secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (read-only Docker Hub
+  token), so CI's image pulls are not rate limited
+  ([ci.md](ci.md#docker-hub-login)).
 - Packages: the first release creates `ghcr.io/<owner>/my-app`. Make it
   public, or fly cannot pull it.
 

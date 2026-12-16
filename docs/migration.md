@@ -43,8 +43,9 @@ Each step leaves the app releasable.
    `release.yml` (pinned to the current app-base release), `.githooks/`,
    `.attest/allowed_signers`, `task setup`, and `go get -tool
    github.com/jwhumphries/app-base/attest@vX.Y.Z`. Delete the old CI and
-   publish workflows in the same PR. Then branch protection on `main`
-   requiring `checks / checks` ([ci.md](ci.md)).
+   publish workflows in the same PR. Set the `DOCKERHUB_USERNAME` and
+   `DOCKERHUB_TOKEN` repo secrets ([ci.md](ci.md#docker-hub-login)). Then
+   branch protection on `main` requiring `checks / checks` ([ci.md](ci.md)).
 7. **Renovate.** `.github/renovate.json` extends `renovate-config:grouped`,
    `:dagger` and `:go`, with no `ignorePaths`. Delete the repo's
    `.github/workflows/renovate.yml` and add the repo to

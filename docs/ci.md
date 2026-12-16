@@ -39,6 +39,37 @@ checks itself.
 The Dagger CLI version is read from `dagger.json`'s `engineVersion`, so
 Renovate's Dagger PR moves the engine and CI together.
 
+## Docker Hub login
+
+When CI runs the checks, and on every release, the Dagger engine pulls
+images such as `golangci/golangci-lint`, `alpine` and `alpine/helm` from
+Docker Hub. Anonymous pulls from GitHub runners share Docker Hub's rate
+limit and get refused (429/401). The Dagger CLI passes the runner's Docker
+credentials to the engine, so the reusable workflows run `docker/login-action`
+before installing Dagger when the caller passes `DOCKERHUB_USERNAME` and
+`DOCKERHUB_TOKEN`. Without them the job logs a notice and pulls anonymously.
+
+One-time setup: in Docker Hub, Account settings, Personal access tokens,
+create a token with **Public Repo Read-only** access. Then, per repo:
+
+```sh
+gh secret set DOCKERHUB_USERNAME --body <docker hub user>
+gh secret set DOCKERHUB_TOKEN    # paste the token
+```
+
+The app's callers pass both: in `ci.yml` add this block to the `checks` job,
+and in `release.yml` add the two lines beside `FLY_API_TOKEN`:
+
+```yaml
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+```
+
+Only pass them to app-base v0.3.1 or later: a reusable workflow rejects
+secrets it does not declare, and v0.3.0 declares neither. app-base's own CI
+uses the same two repo secrets.
+
 ## What a pass proves
 
 A key listed on `main` claimed these checks passed on this tree. It does not
