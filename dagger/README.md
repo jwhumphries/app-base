@@ -59,10 +59,11 @@ booleans are `"true"`/`"false"`):
   change. The bun checks run the `lint`, `typecheck`, `format:check` and
   `test` package scripts.
 - `hugo-build` (Hugo apps, in place of the bun checks): the site builds.
-  The site's own `package.json` holds its packages; `hugo mod npm pack`
-  adds the module workspace, bun installs it (hoisted), and Node.js runs
-  the Tailwind CLI. Sites must allow `^tailwindcss$` in
-  `security.exec.allow`.
+  It runs in the official Hugo image (pinned in `images.go`), which has
+  the Go, Node.js and npm Hugo uses: `hugo mod npm pack`, `npm install`,
+  then `hugo --gc --minify`. The site's own `package.json` holds its
+  packages; pack adds the theme modules' workspace. Sites must allow
+  `^tailwindcss$` in `security.exec.allow`.
 - `generate`: templ output and the Vite (or Hugo) build, to export over the app.
 - `hugo`: the built Hugo site.
 - `build [--version] [--platform]`: static binary, frontend embedded.

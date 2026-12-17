@@ -6,3 +6,4 @@
 /site/resources/
 /site/packages/
 /site/.hugo_build.lock
+/site/package-lock.json

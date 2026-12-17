@@ -10,7 +10,8 @@ const (
 	goBuild    = "/cache/go-build"
 	lintCache  = "/cache/golangci-lint"
 	bunCache   = "/cache/bun"
-	hugoCache  = "/cache/hugo"
+	hugoCache  = "/cache"
+	hugoUser   = "hugo:hugo"
 )
 
 // GoSource is the subset of the source that Go compiles, tests and lints.
