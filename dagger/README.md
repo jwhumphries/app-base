@@ -52,8 +52,11 @@ booleans are `"true"`/`"false"`):
 
 - `check`: every check below in parallel; reports every failure.
 - `lint-go`, `test-go [--run] [--pkg]`, `lint-js`, `typecheck`,
-  `format-check`, `test-js`: one check each. The bun checks run the
-  `lint`, `typecheck`, `format:check` and `test` package scripts.
+  `format-check`, `test-js`, `templ-fmt` (templ apps only): one check each.
+  `lint-go` and `test-go` run twice, for the default build and with
+  `-tags dev`. `templ-fmt` lists `.templ` files that `templ fmt` would
+  change. The bun checks run the `lint`, `typecheck`, `format:check` and
+  `test` package scripts.
 - `generate`: templ output and the Vite build, to export over the app.
 - `build [--version] [--platform]`: static binary, frontend embedded.
 - `release [--version] [--platform]`: alpine image, non-root `app` user.

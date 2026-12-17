@@ -43,12 +43,15 @@ func (m *Tests) All(ctx context.Context) error {
 		{"checks-pass-spa", m.ChecksPassSpa},
 		{"checks-pass-templ", m.ChecksPassTempl},
 		{"lint-go-fails", m.LintGoFails},
+		{"lint-go-dev-fails", m.LintGoDevFails},
 		{"test-go-fails", m.TestGoFails},
+		{"test-go-dev-fails", m.TestGoDevFails},
 		{"race-fails", m.RaceFails},
 		{"lint-js-fails", m.LintJsFails},
 		{"typecheck-fails", m.TypecheckFails},
 		{"format-check-fails", m.FormatCheckFails},
 		{"test-js-fails", m.TestJsFails},
+		{"templ-fmt-fails", m.TemplFmtFails},
 		{"check-reports-every-failure", m.CheckReportsEveryFailure},
 		{"generate-templ", m.GenerateTempl},
 		{"build-spa", m.BuildSpa},
@@ -96,6 +99,18 @@ func (m *Tests) LintGoFails(ctx context.Context) error {
 	src := m.spaSource().WithNewFile("internal/bad/bad.go",
 		"package bad\n\nimport \"os\"\n\nfunc Remove() {\n\tos.Remove(\"x\")\n}\n")
 	return wantFailure(spa(src).LintGo(ctx), "lint-go failed", "errcheck")
+}
+
+func (m *Tests) LintGoDevFails(ctx context.Context) error {
+	src := m.spaSource().WithNewFile("internal/bad/bad_dev.go",
+		"//go:build dev\n\npackage bad\n\nimport \"os\"\n\nfunc Remove() {\n\tos.Remove(\"x\")\n}\n")
+	return wantFailure(spa(src).LintGo(ctx), "lint-go -tags dev failed", "bad_dev.go", "errcheck")
+}
+
+func (m *Tests) TestGoDevFails(ctx context.Context) error {
+	src := m.spaSource().WithNewFile("cmd/spa-fixture/fail_dev_test.go",
+		"//go:build dev\n\npackage main\n\nimport \"testing\"\n\nfunc TestFailsInDev(t *testing.T) {\n\tt.Fatal(\"deliberate dev failure\")\n}\n")
+	return wantFailure(spa(src).TestGo(ctx), "test-go -tags dev failed", "deliberate dev failure")
 }
 
 func (m *Tests) TestGoFails(ctx context.Context) error {
@@ -154,6 +169,12 @@ it('fails on purpose', () => {
 func (m *Tests) TestJsFails(ctx context.Context) error {
 	src := m.spaSource().WithNewFile("frontend/src/fail.test.ts", failingJsTest)
 	return wantFailure(spa(src).TestJs(ctx), "test-js failed", "fails on purpose")
+}
+
+func (m *Tests) TemplFmtFails(ctx context.Context) error {
+	src := m.templSource().WithNewFile("internal/views/ugly.templ",
+		"package views\n\ntempl Ugly() {\n<p>ugly</p>\n}\n")
+	return wantFailure(templ(src).Check(ctx), "templ-fmt failed", "internal/views/ugly.templ")
 }
 
 func (m *Tests) CheckReportsEveryFailure(ctx context.Context) error {
