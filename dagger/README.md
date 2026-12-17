@@ -44,6 +44,7 @@ booleans are `"true"`/`"false"`):
 | `race` | `true` | `go test -race` |
 | `hook` | none | Command run after the Vite build, before `go build` (SSG) |
 | `goInclude` | none | Extra globs Go needs, such as `go:embed` inputs |
+| `hugoDir` | none | Hugo site built into `distPath` in place of Vite; no `frontendDir` needed |
 | `chartDir` | `chart` | Helm chart; `values.yaml` needs an `image.digest` key |
 | `dataDir` | none | Directory in the release image owned by the app user |
 | `chownData` | `false` | Start as root, chown `dataDir`, then drop to the app user |
@@ -57,13 +58,20 @@ booleans are `"true"`/`"false"`):
   `-tags dev`. `templ-fmt` lists `.templ` files that `templ fmt` would
   change. The bun checks run the `lint`, `typecheck`, `format:check` and
   `test` package scripts.
-- `generate`: templ output and the Vite build, to export over the app.
+- `hugo-build` (Hugo apps, in place of the bun checks): the site builds.
+  It runs in the official Hugo image (pinned in `images.go`), which has
+  the Go, Node.js and npm Hugo uses: `hugo mod npm pack`, `npm install`,
+  then `hugo --gc --minify`. The site's own `package.json` holds its
+  packages; pack adds the theme modules' workspace. Sites must allow
+  `^tailwindcss$` in `security.exec.allow`.
+- `generate`: templ output and the Vite (or Hugo) build, to export over the app.
+- `hugo`: the built Hugo site.
 - `build [--version] [--platform]`: static binary, frontend embedded.
 - `release [--version] [--platform]`: alpine image, non-root `app` user.
 - `publish --image --tags [--platforms] [--username --token]`: pushes the
   release image, returns `image@sha256:…`.
 - `chart --version --image-digest`, `chart-push … --registry oci://…`.
-- `fmt`: gofmt/goimports, `templ fmt` and prettier, as a changeset.
+- `fmt`: gofmt/goimports, `templ fmt` and prettier (not for Hugo apps), as a changeset.
 - `go-check-base`, `go-build-base`, `bun-base`, `go-source`,
   `frontend-source`, `frontend`: building blocks for an app's own module.
 

@@ -1,0 +1,9 @@
+/internal/static/dist/*
+!/internal/static/dist/.gitkeep
+/frontend/node_modules/
+/site/node_modules/
+/site/public/
+/site/resources/
+/site/packages/
+/site/.hugo_build.lock
+/site/package-lock.json
