@@ -12,13 +12,15 @@ import (
 
 const failureTailLines = 80
 
+type namedCheck struct {
+	name string
+	run  func(context.Context) error
+}
+
 // Check runs every check in parallel and reports every failure.
 // +check
 func (m *AppBase) Check(ctx context.Context) error {
-	checks := []struct {
-		name string
-		run  func(context.Context) error
-	}{
+	checks := []namedCheck{
 		{"lint-go", m.LintGo},
 		{"test-go", func(ctx context.Context) error { return m.TestGo(ctx, "", "./...") }},
 		{"lint-js", m.LintJs},
@@ -26,22 +28,30 @@ func (m *AppBase) Check(ctx context.Context) error {
 		{"format-check", m.FormatCheck},
 		{"test-js", m.TestJs},
 	}
-	errs := make([]error, len(checks))
-	var wg sync.WaitGroup
-	for i, c := range checks {
-		wg.Go(func() { errs[i] = c.run(ctx) })
+	if m.Templ {
+		checks = append(checks, namedCheck{"templ-fmt", m.TemplFmt})
 	}
-	wg.Wait()
-	return errors.Join(errs...)
+	return runParallel(ctx, checks)
 }
 
-// LintGo runs golangci-lint, formatters included, using the app's config.
+// LintGo runs golangci-lint, formatters included, using the app's config,
+// once for the default build and once with -tags dev.
 func (m *AppBase) LintGo(ctx context.Context) error {
-	return runCheck(ctx, "lint-go", m.GoCheckBase().
-		WithExec([]string{"golangci-lint", "run", "./..."}))
+	base := m.GoCheckBase()
+	lint := func(name string, args ...string) namedCheck {
+		cmd := append([]string{"golangci-lint", "run"}, args...)
+		return namedCheck{name, func(ctx context.Context) error {
+			return runCheck(ctx, name, base.WithExec(append(cmd, "./...")))
+		}}
+	}
+	return runParallel(ctx, []namedCheck{
+		lint("lint-go"),
+		lint("lint-go -tags dev", "--build-tags", devTag),
+	})
 }
 
-// TestGo runs the Go tests, with -race unless the race setting is off.
+// TestGo runs the Go tests, with -race unless the race setting is off, once
+// for the default build and once with -tags dev.
 func (m *AppBase) TestGo(
 	ctx context.Context,
 	// Only run tests matching this regexp.
@@ -59,7 +69,50 @@ func (m *AppBase) TestGo(
 	if run != "" {
 		args = append(args, "-run", run)
 	}
-	return runCheck(ctx, "test-go", ctr.WithExec(append(args, pkg)))
+	test := func(name string, extra ...string) namedCheck {
+		cmd := append(append(append([]string{}, args...), extra...), pkg)
+		return namedCheck{name, func(ctx context.Context) error {
+			return runCheck(ctx, name, ctr.WithExec(cmd))
+		}}
+	}
+	return runParallel(ctx, []namedCheck{
+		test("test-go"),
+		test("test-go -tags dev", "-tags", devTag),
+	})
+}
+
+// TemplFmt fails when `templ fmt` would change any .templ file, and lists
+// those files. It does not rewrite them; use fmt for that.
+func (m *AppBase) TemplFmt(ctx context.Context) error {
+	return runCheck(ctx, "templ-fmt", m.withGoSource(dag.Container().From(lintImage), false).
+		WithExec([]string{"sh", "-c", templFmtScript}))
+}
+
+const devTag = "dev"
+
+const templFmtScript = `set -u
+status=0
+find . -name '*.templ' -not -path './node_modules/*' | sort > /tmp/templ-files
+while IFS= read -r f; do
+	if ! go tool templ fmt -stdin-filepath "$f" < "$f" > /tmp/templ-fmt.out; then
+		echo "${f#./}: templ fmt failed"
+		status=1
+	elif ! cmp -s "$f" /tmp/templ-fmt.out; then
+		echo "${f#./} is not formatted; run task fmt"
+		status=1
+	fi
+done < /tmp/templ-files
+exit $status
+`
+
+func runParallel(ctx context.Context, checks []namedCheck) error {
+	errs := make([]error, len(checks))
+	var wg sync.WaitGroup
+	for i, c := range checks {
+		wg.Go(func() { errs[i] = c.run(ctx) })
+	}
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 // LintJs runs `bun run lint`.

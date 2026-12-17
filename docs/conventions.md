@@ -116,7 +116,7 @@ The templ flavor's `internal/views/views_conventions_test.go` runs in
 | Render errors are returned, never dropped | test: `TestTemplRules` |
 | A component that renders `@Layout` is named `XPage` and has a render test | test: `TestPagesAreNamedPageAndTested` |
 | `views/components` imports only templ and the standard library | test: `TestComponentsImportNothingInternal` |
-| `templ fmt` clean | test: `TestTemplFilesAreFormatted` |
+| `templ fmt` clean | Dagger: `templ-fmt` check |
 | One flat `internal/views` package, one file per feature | judgement: layout |
 | Each page takes one view model embedding `views.Page`; no app data read from context | judgement: data flow |
 | The render helper renders into a buffer, then writes status and body | judgement: one helper in `handlers` |

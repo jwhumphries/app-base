@@ -1,9 +1,7 @@
 package views
 
 import (
-	"bytes"
 	"os"
-	"os/exec"
 	"regexp"
 	"strings"
 	"testing"
@@ -128,25 +126,6 @@ func TestComponentsImportNothingInternal(t *testing.T) {
 			if strings.Contains(imp, "/internal/") {
 				t.Errorf("%s imports an internal package; components take only templ and the standard library", f)
 			}
-		}
-	}
-}
-
-func TestTemplFilesAreFormatted(t *testing.T) {
-	if testing.Short() {
-		t.Skip("runs go tool templ")
-	}
-	for path, src := range templFiles(t) {
-		cmd := exec.Command("go", "tool", "templ", "fmt", "-stdin-filepath", path)
-		cmd.Stdin = strings.NewReader(src)
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("templ fmt %s: %v\n%s", path, err, stderr.String())
-		}
-		if string(out) != src {
-			t.Errorf("%s is not formatted; run task fmt", path)
 		}
 	}
 }
