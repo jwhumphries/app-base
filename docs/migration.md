@@ -145,7 +145,38 @@ becomes `version.Version` in step 1 or 2, whichever first touches ldflags.
 - **HeroUI to DaisyUI** is a later, separate ticket (M5), after the stack
   migration.
 
-## blog (M4)
+## blog (M4, Hugo, no `frontend/`)
 
-Not audited yet. It already has a Taskfile, `.dagger/`, `fly.toml` and a
-root `main.go`. Audit it against this list before planning its PRs.
+Done in one PR (blog#80, one commit per step) and released as v1.0.0. The
+blog has only `main`, no `dev`.
+
+- **Build:** the toolchain's `hugoDir: site` (app-base v0.4.0) builds the
+  Hugo site into `internal/static/dist` and runs `hugo-build` in place of
+  the bun checks. `.dagger/` goes.
+- **Hugo runs in the official image** (`ghcr.io/gohugoio/hugo`, pinned by
+  digest), with its own Go, Node.js and npm. No bun: Hugo starts `node`
+  itself for Tailwind, with Node permission flags and a
+  `module.registerHooks` import bun lacks. `site/hugo-docker-entrypoint.sh`
+  (the image's own hook) runs `hugo mod npm pack` and `npm install`;
+  compose runs the stock image for `task dev` (`hugo server` on :1313).
+  The tailwindcss image, `site/Dockerfile` and `dev.sh` go.
+- **Hugo 0.172** needs `site/config/_default/security.toml` allowing
+  `tailwindcss` (`[exec]`, not `[security.exec]`, in a config dir), and
+  `node_modules` below the site. Theme packages come from shiloh's
+  `package.hugo.json`; `site/package.json` is generated and ignored.
+- **shiloh v1.2.0** is required: earlier tags lack `@tailwindcss/cli`, and
+  their Tailwind `@source` path missed `hugo_stats.json`.
+- **Server:** root `main.go`, `internal/server` and `internal/compress`
+  become `cmd/blog` (cobra, viper, slog, Echo v5) and `internal/site`, which
+  keeps the brotli variants made at startup and adds the `/dir` to `/dir/`
+  redirect, Hugo's `404.html` with a 404 and immutable caching for
+  fingerprinted assets. Metrics stay on :9101 (fly `[[metrics]]`) with their
+  own registry; 404s are labelled `unmatched`.
+- Env renames: `PORT`, `METRICS_PORT`, `LOG_LEVEL` become `BLOG_ADDR`,
+  `BLOG_METRICS_ADDR`, `BLOG_LOG_LEVEL`.
+- **Renovate:** `site/go.mod` only pins Hugo modules, marked `// indirect`.
+  The go preset disables indirect deps, and `go mod tidy` would drop them,
+  so a rule re-enables that file with `postUpdateOptions: []`.
+- `publish.yml` deployed `:latest` on every push to `main`; the reusable
+  release deploys the tag's digest instead. fly: `blog-johnhumphries-dev`
+  in `ord`, scale to zero, no volume. The chart has persistence off.

@@ -29,6 +29,7 @@ frontend tooling and the deploy files.
 | golangci-lint | v2.16.0 | `dagger/images.go` (moves with Go: `renovate-config:go`) |
 | Dev image (Go, bun 1.4.5, air v1.67.6, git) | `app-base-dev:latest@sha256:…` | `image/Dockerfile`; digest in each `docker-compose.yml` and `dagger/images.go` |
 | Release base | alpine 3.25 | `dagger/images.go` |
+| Hugo (`hugoDir` apps; brings its own Go, Node.js and npm) | v0.172.3 | `dagger/images.go`; digest in the app's `docker-compose.yml` |
 | Echo v5, cobra, viper, GORM + ncruces sqlite, templ | | each flavor's `go.mod`; templ through a `tool` directive |
 | attest | `attest/vX.Y.Z` | app `go.mod` `tool` directive (`go tool attest`) |
 | React 19, Vite 8, Tailwind 4, DaisyUI 5, TypeScript 6, Vitest, ESLint 10, Prettier | exact | `frontend/package.json` + `bun.lock` |
