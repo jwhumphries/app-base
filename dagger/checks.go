@@ -23,10 +23,16 @@ func (m *AppBase) Check(ctx context.Context) error {
 	checks := []namedCheck{
 		{"lint-go", m.LintGo},
 		{"test-go", func(ctx context.Context) error { return m.TestGo(ctx, "", "./...") }},
-		{"lint-js", m.LintJs},
-		{"typecheck", m.Typecheck},
-		{"format-check", m.FormatCheck},
-		{"test-js", m.TestJs},
+	}
+	if m.HugoDir != "" {
+		checks = append(checks, namedCheck{"hugo-build", m.HugoBuild})
+	} else {
+		checks = append(checks,
+			namedCheck{"lint-js", m.LintJs},
+			namedCheck{"typecheck", m.Typecheck},
+			namedCheck{"format-check", m.FormatCheck},
+			namedCheck{"test-js", m.TestJs},
+		)
 	}
 	if m.Templ {
 		checks = append(checks, namedCheck{"templ-fmt", m.TemplFmt})

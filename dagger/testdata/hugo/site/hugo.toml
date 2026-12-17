@@ -1,0 +1,6 @@
+baseURL = "/"
+title = "hugo-fixture"
+disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
+
+[security.exec]
+  allow = ['^(dart-)?sass$', '^go$', '^git$', '^node$', '^postcss$', '^tailwindcss$']

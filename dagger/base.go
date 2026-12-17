@@ -10,6 +10,7 @@ const (
 	goBuild    = "/cache/go-build"
 	lintCache  = "/cache/golangci-lint"
 	bunCache   = "/cache/bun"
+	hugoCache  = "/cache/hugo"
 )
 
 // GoSource is the subset of the source that Go compiles, tests and lints.
@@ -18,9 +19,13 @@ func (m *AppBase) GoSource() *dagger.Directory {
 		"go.mod", "go.sum", "**/*.go", "**/*.templ", "**/testdata/**",
 		".golangci.yml", ".golangci.yaml", m.DistPath + "/.gitkeep",
 	}
+	exclude := []string{m.FrontendDir, "**/*_templ.go"}
+	if m.HugoDir != "" {
+		exclude = append(exclude, m.HugoDir)
+	}
 	return m.Source.Filter(dagger.DirectoryFilterOpts{
 		Include: append(include, m.GoInclude...),
-		Exclude: []string{m.FrontendDir, "**/*_templ.go"},
+		Exclude: exclude,
 	})
 }
 

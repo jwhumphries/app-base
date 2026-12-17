@@ -138,7 +138,7 @@ jobs:
 
       - name: Fixture apps through their toolchain entry
         run: |
-          for app in spa templ; do
+          for app in spa templ hugo; do
             (cd "dagger/testdata/$app" && dagger --progress=plain check)
           done
 

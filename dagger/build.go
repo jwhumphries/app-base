@@ -27,10 +27,19 @@ func (m *AppBase) Frontend() *dagger.Directory {
 	return ctr.WithExec([]string{"bun", "run", "build"}).Directory(srcDir + "/" + m.DistPath)
 }
 
+// web is the directory Go embeds at distPath: the Hugo site when hugoDir
+// is set, otherwise the Vite build.
+func (m *AppBase) web() *dagger.Directory {
+	if m.HugoDir != "" {
+		return m.Hugo()
+	}
+	return m.Frontend()
+}
+
 // Generate returns the generated files: templ output (when templ is on)
-// and the Vite build at distPath. Export it over the app to apply.
+// and the Vite or Hugo build at distPath. Export it over the app to apply.
 func (m *AppBase) Generate() *dagger.Directory {
-	out := dag.Directory().WithDirectory(m.DistPath, m.Frontend())
+	out := dag.Directory().WithDirectory(m.DistPath, m.web())
 	if m.Templ {
 		templ := m.GoBuildBase().Directory(srcDir).Filter(dagger.DirectoryFilterOpts{
 			Include: []string{"**/*_templ.go"},
@@ -55,7 +64,7 @@ func (m *AppBase) Build(
 		return nil, err
 	}
 	name := m.name(mod)
-	ctr := m.GoBuildBase().WithDirectory(srcDir+"/"+m.DistPath, m.Frontend())
+	ctr := m.GoBuildBase().WithDirectory(srcDir+"/"+m.DistPath, m.web())
 	if len(m.Hook) > 0 {
 		ctr = ctr.WithExec(m.Hook)
 	}

@@ -42,6 +42,8 @@ func (m *Tests) All(ctx context.Context) error {
 	tests := []testCase{
 		{"checks-pass-spa", m.ChecksPassSpa},
 		{"checks-pass-templ", m.ChecksPassTempl},
+		{"checks-pass-hugo", m.ChecksPassHugo},
+		{"hugo-build-fails", m.HugoBuildFails},
 		{"lint-go-fails", m.LintGoFails},
 		{"lint-go-dev-fails", m.LintGoDevFails},
 		{"test-go-fails", m.TestGoFails},
@@ -56,6 +58,7 @@ func (m *Tests) All(ctx context.Context) error {
 		{"generate-templ", m.GenerateTempl},
 		{"build-spa", m.BuildSpa},
 		{"build-templ", m.BuildTempl},
+		{"build-hugo", m.BuildHugo},
 		{"release-non-root", m.ReleaseNonRoot},
 		{"release-chown-data", m.ReleaseChownData},
 		{"release-cross-platform", m.ReleaseCrossPlatform},
@@ -78,6 +81,7 @@ func (m *Tests) All(ctx context.Context) error {
 
 func (m *Tests) spaSource() *dagger.Directory   { return m.Fixtures.Directory("spa") }
 func (m *Tests) templSource() *dagger.Directory { return m.Fixtures.Directory("templ") }
+func (m *Tests) hugoSource() *dagger.Directory  { return m.Fixtures.Directory("hugo") }
 
 func spa(src *dagger.Directory) *dagger.AppBase {
 	return dag.AppBase(dagger.AppBaseOpts{Source: src})
@@ -87,12 +91,25 @@ func templ(src *dagger.Directory) *dagger.AppBase {
 	return dag.AppBase(dagger.AppBaseOpts{Source: src, Templ: true})
 }
 
+func hugo(src *dagger.Directory) *dagger.AppBase {
+	return dag.AppBase(dagger.AppBaseOpts{Source: src, HugoDir: "site"})
+}
+
 func (m *Tests) ChecksPassSpa(ctx context.Context) error {
 	return spa(m.spaSource()).Check(ctx)
 }
 
 func (m *Tests) ChecksPassTempl(ctx context.Context) error {
 	return templ(m.templSource()).Check(ctx)
+}
+
+func (m *Tests) ChecksPassHugo(ctx context.Context) error {
+	return hugo(m.hugoSource()).Check(ctx)
+}
+
+func (m *Tests) HugoBuildFails(ctx context.Context) error {
+	src := m.hugoSource().WithNewFile("site/layouts/home.html", "{{ .NoSuchField }}\n")
+	return wantFailure(hugo(src).Check(ctx), "hugo-build failed", "NoSuchField")
 }
 
 func (m *Tests) LintGoFails(ctx context.Context) error {
@@ -235,6 +252,28 @@ func (m *Tests) BuildTempl(ctx context.Context) error {
 		return err
 	}
 	return wantContains(js, "island clicks")
+}
+
+func (m *Tests) BuildHugo(ctx context.Context) error {
+	bin := hugo(m.hugoSource()).Build(dagger.AppBaseBuildOpts{Version: "v5.0.0"})
+	if err := wantVersion(ctx, bin, "v5.0.0"); err != nil {
+		return err
+	}
+	svc := binService(bin)
+	page, err := fetch(ctx, svc, "/")
+	if err != nil {
+		return err
+	}
+	if err := wantContains(page, "hugo fixture home", `/css/main`); err != nil {
+		return err
+	}
+	start := strings.Index(page, "/css/main")
+	asset := page[start : start+strings.IndexAny(page[start:], "\" >")]
+	css, err := fetch(ctx, svc, asset)
+	if err != nil {
+		return err
+	}
+	return wantContains(css, ".text-red-700")
 }
 
 func (m *Tests) ReleaseNonRoot(ctx context.Context) error {

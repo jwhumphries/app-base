@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>{{ site.Title }}</title>
+  {{ with resources.Get "css/main.css" | css.TailwindCSS (dict "minify" true) }}
+  <link rel="stylesheet" href="{{ .RelPermalink }}">
+  {{ end }}
+</head>
+<body>
+  <h1 class="text-red-700">hugo fixture home</h1>
+</body>
+</html>

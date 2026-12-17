@@ -45,7 +45,7 @@ tasks:
   dagger:check-fixtures:
     desc: Run app-base check on each fixture app through its toolchains entry
     cmds:
-      - for: [spa, templ]
+      - for: [spa, templ, hugo]
         cmd: cd dagger/testdata/{{.ITEM}} && dagger call app-base settings && dagger check
 
   dagger:cache-demo:
