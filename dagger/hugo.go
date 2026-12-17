@@ -19,8 +19,8 @@ func (m *AppBase) HugoBuild(ctx context.Context) error {
 		WithExec([]string{"hugo", "--gc", "--minify", "--destination", "/tmp/hugo-out"}))
 }
 
-// hugoBase is the dev image with Hugo and Node.js (the Tailwind CLI does
-// not run under bun), the site in /src/<hugoDir> and its packages installed
+// hugoBase is the dev image with Hugo and Node.js (Hugo runs Tailwind with
+// node --permission and a registerHooks import, which bun lacks), the site in /src/<hugoDir> and its packages installed
 // by bun. Hugo only reads node_modules below the site, and rejects bun's
 // default isolated store, hence --linker hoisted.
 func (m *AppBase) hugoBase() *dagger.Container {
