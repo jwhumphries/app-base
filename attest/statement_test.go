@@ -8,8 +8,8 @@ import (
 const sigFixture = sigBegin + "\nU1NIU0lH\n-----END SSH SIGNATURE-----\n"
 
 func TestStatementRoundTrip(t *testing.T) {
-	st := statement{Tree: "abc", Checks: "lint,test", Module: "m@v1", Engine: "v0.21.12", Time: "2026-12-14T00:00:00Z", Signer: "dev"}
-	want := "attest-v1\ntree abc\nchecks lint,test\nmodule m@v1\nengine v0.21.12\ntime 2026-12-14T00:00:00Z\nsigner dev\n"
+	st := statement{Tree: "abc", Checks: "lint,test", Module: "m@v1", Engine: "v1.0.0", Time: "2026-12-14T00:00:00Z", Signer: "dev"}
+	want := "attest-v1\ntree abc\nchecks lint,test\nmodule m@v1\nengine v1.0.0\ntime 2026-12-14T00:00:00Z\nsigner dev\n"
 	if got := string(st.bytes()); got != want {
 		t.Fatalf("bytes:\n%s\nwant:\n%s", got, want)
 	}
@@ -89,8 +89,8 @@ func TestParseDagger(t *testing.T) {
 	tests := []struct {
 		name, json, module, engine string
 	}{
-		{"toolchain", daggerJSONFixture, "github.com/jwhumphries/app-base/dagger@v0.1.0", "v0.21.12"},
-		{"template", `{"engineVersion":"v0.21.12","toolchains":[{"name":"app-base","source":"../dagger"}]}`, "../dagger", "v0.21.12"},
+		{"toolchain", daggerJSONFixture, "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
+		{"template", `{"engineVersion":"v1.0.0","toolchains":[{"name":"app-base","source":"../dagger"}]}`, "../dagger", "v1.0.0"},
 		{"dependency", `{"dependencies":[{"name":"x","source":"github.com/x/y@v1"},{"name":"base","source":"github.com/jwhumphries/app-base/dagger@v2"}]}`, "github.com/jwhumphries/app-base/dagger@v2", "none"},
 		{"other module", `{"toolchains":[{"name":"x","source":"github.com/x/y@v1"}]}`, "github.com/x/y@v1", "none"},
 		{"empty", `{}`, "none", "none"},

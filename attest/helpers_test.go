@@ -134,7 +134,7 @@ const checkScript = "#!/bin/sh\nif [ -f FAIL ]; then echo 'lint: FAIL file prese
 
 const daggerJSONFixture = `{
   "name": "app",
-  "engineVersion": "v0.21.12",
+  "engineVersion": "v1.0.0",
   "toolchains": [{"name": "app-base", "source": "github.com/jwhumphries/app-base/dagger@v0.1.0"}]
 }
 `

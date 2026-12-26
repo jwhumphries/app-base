@@ -96,20 +96,20 @@ func hugo(src *dagger.Directory) *dagger.AppBase {
 }
 
 func (m *Tests) ChecksPassSpa(ctx context.Context) error {
-	return spa(m.spaSource()).Check(ctx)
+	return runCheck(ctx, spa(m.spaSource()).Check())
 }
 
 func (m *Tests) ChecksPassTempl(ctx context.Context) error {
-	return templ(m.templSource()).Check(ctx)
+	return runCheck(ctx, templ(m.templSource()).Check())
 }
 
 func (m *Tests) ChecksPassHugo(ctx context.Context) error {
-	return hugo(m.hugoSource()).Check(ctx)
+	return runCheck(ctx, hugo(m.hugoSource()).Check())
 }
 
 func (m *Tests) HugoBuildFails(ctx context.Context) error {
 	src := m.hugoSource().WithNewFile("site/layouts/home.html", "{{ .NoSuchField }}\n")
-	return wantFailure(hugo(src).Check(ctx), "hugo-build failed", "NoSuchField")
+	return wantFailure(runCheck(ctx, hugo(src).Check()), "hugo-build failed", "NoSuchField")
 }
 
 func (m *Tests) LintGoFails(ctx context.Context) error {
@@ -191,7 +191,7 @@ func (m *Tests) TestJsFails(ctx context.Context) error {
 func (m *Tests) TemplFmtFails(ctx context.Context) error {
 	src := m.templSource().WithNewFile("internal/views/ugly.templ",
 		"package views\n\ntempl Ugly() {\n<p>ugly</p>\n}\n")
-	return wantFailure(templ(src).Check(ctx), "templ-fmt failed", "internal/views/ugly.templ")
+	return wantFailure(runCheck(ctx, templ(src).Check()), "templ-fmt failed", "internal/views/ugly.templ")
 }
 
 func (m *Tests) CheckReportsEveryFailure(ctx context.Context) error {
@@ -202,7 +202,7 @@ func (m *Tests) CheckReportsEveryFailure(ctx context.Context) error {
 			"package main\n\nimport \"testing\"\n\nfunc TestFails(t *testing.T) {\n\tt.Fatal(\"deliberate failure\")\n}\n").
 		WithNewFile("frontend/src/bad.ts", "export const n: number = 'x';\n").
 		WithNewFile("frontend/src/fail.test.ts", failingJsTest)
-	return wantFailure(templ(src).Check(ctx),
+	return wantFailure(runCheck(ctx, templ(src).Check()),
 		"test-go failed", "typecheck failed", "test-js failed", "lint-go failed")
 }
 
@@ -382,6 +382,19 @@ func fetch(ctx context.Context, svc *dagger.Service, path string) (string, error
 		Stdout(ctx)
 }
 
+// runCheck runs a +check function, which Dagger hands to callers unrun.
+func runCheck(ctx context.Context, c *dagger.Check) error {
+	failure, err := c.Error(ctx)
+	if err != nil || failure == nil {
+		return err
+	}
+	msg, err := failure.Message(ctx)
+	if err != nil {
+		return err
+	}
+	return errors.New(msg)
+}
+
 func wantFailure(err error, wants ...string) error {
 	if err == nil {
 		return errors.New("passed, want a failure")
@@ -416,10 +429,11 @@ func (m *Tests) ChartPush(ctx context.Context) error {
 		return err
 	}
 	defer reg.Stop(ctx)
-	host, err := reg.Endpoint(ctx)
+	host, err := reg.Hostname(ctx)
 	if err != nil {
 		return err
 	}
+	host += ":5000"
 	ref, err := spa(m.spaSource()).ChartPush(ctx, "v1.5.0", "x@"+testDigest, "oci://"+host+"/charts",
 		dagger.AppBaseChartPushOpts{PlainHTTP: true})
 	if err != nil {

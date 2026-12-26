@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 
 cp -R "$root/dagger/testdata/spa/." "$work/"
 cat > "$work/dagger.json" <<JSON
-{"name": "cache-demo", "engineVersion": "v0.21.12",
+{"name": "cache-demo", "engineVersion": "v1.0.0",
  "toolchains": [{"name": "app-base", "source": "../../dagger",
    "customizations": [{"argument": "source", "defaultPath": "/tmp/cache-demo"}]}]}
 JSON

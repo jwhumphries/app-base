@@ -25,7 +25,8 @@ frontend tooling and the deploy files.
 | What | Version | Pinned in |
 |---|---|---|
 | Go | 1.27.5 | each `go.mod` `go` line; `image/Dockerfile` |
-| Dagger engine and CLI | v0.21.12 | `dagger.json` `engineVersion` (CI reads it) |
+| Dagger engine and CLI | v1.0.0 | `dagger.json` `engineVersion` (CI reads it); app-base's own `ci.yml` |
+| Go in the Dagger modules | 1.27.3 | `dagger/go.mod`, `dagger/tests/go.mod`; no newer than the engine's bundled Go, or the module does not load |
 | golangci-lint | v2.16.0 | `dagger/images.go` (moves with Go: `renovate-config:go`) |
 | Dev image (Go, bun 1.4.5, air v1.67.6, git) | `app-base-dev:latest@sha256:…` | `image/Dockerfile`; digest in each `docker-compose.yml` and `dagger/images.go` |
 | Release base | alpine 3.25 | `dagger/images.go` |
