@@ -1,6 +1,6 @@
 # dagger
 
-The shared Dagger module (Go SDK, engine v0.21.12) that checks, builds and
+The shared Dagger module (Go SDK, engine v1.0.0) that checks, builds and
 releases app-base apps. Apps carry no Dagger code: their `dagger.json` has a
 `toolchains` entry and sets the module's constructor arguments as
 customizations.
@@ -10,7 +10,7 @@ customizations.
 ```json
 {
   "name": "my-app",
-  "engineVersion": "v0.21.12",
+  "engineVersion": "v1.0.0",
   "toolchains": [
     {
       "name": "app-base",

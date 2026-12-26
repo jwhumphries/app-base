@@ -88,7 +88,7 @@ func main() { _ = config.EnvPrefix + name }
 	"spa/internal/names.txt":        "BlankSlate blankslate\n",
 	"spa/dagger.json": `{
   "name": "blank-slate",
-  "engineVersion": "v0.21.12",
+  "engineVersion": "v1.0.0",
   "toolchains": [
     {
       "name": "app-base",

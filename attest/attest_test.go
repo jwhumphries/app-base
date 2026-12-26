@@ -31,7 +31,7 @@ func TestAttestedPushVerifies(t *testing.T) {
 	note := git(t, a, "notes", "--ref=checks", "show", tree(t, a, "f1"))
 	for _, want := range []string{
 		"attest-v1\ntree " + tree(t, a, "f1") + "\nchecks lint,test\n",
-		"module github.com/jwhumphries/app-base/dagger@v0.1.0\nengine v0.21.12\n",
+		"module github.com/jwhumphries/app-base/dagger@v0.1.0\nengine v1.0.0\n",
 		"signer dev\n-----BEGIN SSH SIGNATURE-----\n",
 	} {
 		if !strings.Contains(note, want) {
@@ -286,10 +286,10 @@ func TestDaggerJSONLocations(t *testing.T) {
 	tests := []struct {
 		name, path, dir, module, engine string
 	}{
-		{"repo root", "dagger.json", "", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v0.21.12"},
-		{".dagger dir", ".dagger/dagger.json", "", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v0.21.12"},
-		{"app subdirectory", "app/dagger.json", "app", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v0.21.12"},
-		{"app subdirectory, .dagger", "app/.dagger/dagger.json", "app", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v0.21.12"},
+		{"repo root", "dagger.json", "", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
+		{".dagger dir", ".dagger/dagger.json", "", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
+		{"app subdirectory", "app/dagger.json", "app", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
+		{"app subdirectory, .dagger", "app/.dagger/dagger.json", "app", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
 		{"absent", "", "", "none", "none"},
 	}
 	for _, tc := range tests {

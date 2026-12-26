@@ -130,7 +130,7 @@ jobs:
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
 
       - name: Module tests
         working-directory: dagger/tests
@@ -170,7 +170,7 @@ jobs:
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
 
       - name: Check spa through its toolchain entry
         working-directory: spa
@@ -204,7 +204,7 @@ jobs:
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
 
       - name: Check templ through its toolchain entry
         working-directory: templ
