@@ -266,7 +266,7 @@ jobs:
           REGISTRY_TOKEN: ${{ github.token }}
         run: |
           ref="$(dagger --progress=plain call app-base publish --image "$IMAGE" --tags "$TAGS" \
-            --version "$VERSION" --platforms "$PLATFORMS" --username "$ACTOR" --token env:REGISTRY_TOKEN)"
+            --version "$VERSION" --platforms "$PLATFORMS" --username "$ACTOR" --token env://REGISTRY_TOKEN)"
           [[ "$ref" =~ ^.+@(sha256:[0-9a-f]{64})$ ]] || { echo "::error::publish returned '$ref'"; exit 1; }
           printf 'ref=%s\ndigest=%s\n' "$ref" "${BASH_REMATCH[1]}" | tee -a "$GITHUB_OUTPUT"
           echo "**Image**: \`$ref\` (tags $TAGS)" >> "$GITHUB_STEP_SUMMARY"
@@ -281,7 +281,7 @@ jobs:
           REGISTRY_TOKEN: ${{ github.token }}
         run: |
           ref="$(dagger --progress=plain call app-base chart-push --version "$VERSION" --image-digest "$IMAGE_REF" \
-            --registry "$CHART_REGISTRY" --username "$ACTOR" --token env:REGISTRY_TOKEN)"
+            --registry "$CHART_REGISTRY" --username "$ACTOR" --token env://REGISTRY_TOKEN)"
           [ -n "$ref" ] || { echo "::error::chart-push returned nothing"; exit 1; }
           echo "ref=$ref" | tee -a "$GITHUB_OUTPUT"
           echo "**Chart**: \`$ref\` (version ${VERSION#v})" >> "$GITHUB_STEP_SUMMARY"

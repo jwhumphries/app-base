@@ -4,7 +4,7 @@
 # extracted with yq and run as GitHub runs them, must agree with `attest verify`
 # on valid, missing, tampered and wrong-key notes. The release settings step
 # must accept only vX.Y.Z tags, and every job that installs Dagger must log in
-# to Docker Hub first. Needs git, ssh-keygen, yq (mikefarah), go.
+# to Docker Hub first. Dagger secrets must name a scheme. Needs git, ssh-keygen, yq (mikefarah), go.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,6 +27,12 @@ for f in checks.yml release.yml ci.yml; do
     fails=1
   fi
 done
+
+# Dagger 1.0 rejects secrets without a full scheme, and only a release runs them.
+if grep -nE -- '--token +"?(env|file|cmd):([^/]|/[^/])' "$wf"/*.yml; then
+  echo "FAIL: Dagger secrets need a scheme such as env://NAME"
+  fails=1
+fi
 
 t="$(mktemp -d)"
 trap 'rm -rf "$t"' EXIT
