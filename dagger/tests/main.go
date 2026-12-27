@@ -39,6 +39,9 @@ type testCase struct {
 
 // All runs every test in parallel and reports every failure.
 func (m *Tests) All(ctx context.Context) error {
+	if err := m.warmGoCache(ctx); err != nil {
+		return fmt.Errorf("warm Go cache: %w", err)
+	}
 	tests := []testCase{
 		{"checks-pass-spa", m.ChecksPassSpa},
 		{"checks-pass-templ", m.ChecksPassTempl},
@@ -77,6 +80,18 @@ func (m *Tests) All(ctx context.Context) error {
 	}
 	wg.Wait()
 	return errors.Join(errs...)
+}
+
+// warmGoCache compiles the standard library and shared dependencies once.
+// Without it, every parallel test on a cold engine compiles its own copy.
+func (m *Tests) warmGoCache(ctx context.Context) error {
+	anyExit := dagger.ContainerWithExecOpts{Expect: dagger.ReturnTypeAny}
+	_, err := templ(m.templSource()).GoCheckBase().
+		WithEnvVariable("CGO_ENABLED", "1").
+		WithExec([]string{"go", "test", "-race", "./..."}, anyExit).
+		WithExec([]string{"golangci-lint", "run", "./..."}, anyExit).
+		Sync(ctx)
+	return err
 }
 
 func (m *Tests) spaSource() *dagger.Directory   { return m.Fixtures.Directory("spa") }
