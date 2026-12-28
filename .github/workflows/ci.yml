@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       image: ${{ steps.diff.outputs.image }}
@@ -105,7 +105,7 @@ jobs:
   dagger-module:
     needs: changes
     if: needs.changes.outputs.dagger == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
       DAGGER_NO_NAG: "1"
@@ -145,7 +145,7 @@ jobs:
   spa:
     needs: changes
     if: needs.changes.outputs.spa == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
       DAGGER_NO_NAG: "1"
@@ -179,7 +179,7 @@ jobs:
   templ:
     needs: changes
     if: needs.changes.outputs.templ == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
       DAGGER_NO_NAG: "1"
@@ -213,7 +213,7 @@ jobs:
   shared-files:
     needs: changes
     if: needs.changes.outputs.shared == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -231,7 +231,7 @@ jobs:
   attest:
     needs: changes
     if: needs.changes.outputs.attest == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -254,7 +254,7 @@ jobs:
   workflows:
     needs: changes
     if: needs.changes.outputs.deploy == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       # renovate: datasource=docker depName=rhysd/actionlint
@@ -283,7 +283,7 @@ jobs:
   new:
     needs: changes
     if: needs.changes.outputs.new == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -307,7 +307,7 @@ jobs:
   required:
     needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest, workflows, new]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - env:
