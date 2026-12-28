@@ -4,7 +4,7 @@ name: blank-slate
 
 services:
   app:
-    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:1dad18b491c9dc9fdc39a33345bef6d7dcfbf0b16a2fbf1f46c9934796a3d5a4
     working_dir: /app
     command: air -c .air.toml
     environment:
@@ -24,7 +24,7 @@ services:
       start_interval: 2s
 
   vite:
-    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:1dad18b491c9dc9fdc39a33345bef6d7dcfbf0b16a2fbf1f46c9934796a3d5a4
     working_dir: /app/frontend
     command: sh -c "bun install --frozen-lockfile && exec bun --bun vite"
     volumes:
