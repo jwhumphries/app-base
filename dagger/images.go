@@ -2,13 +2,13 @@ package main
 
 const (
 	// renovate: datasource=docker depName=ghcr.io/jwhumphries/app-base-dev
-	devImage = "ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f"
+	devImage = "ghcr.io/jwhumphries/app-base-dev:latest@sha256:1dad18b491c9dc9fdc39a33345bef6d7dcfbf0b16a2fbf1f46c9934796a3d5a4"
 	// renovate: datasource=docker depName=golangci/golangci-lint
 	lintImage = "golangci/golangci-lint:v2.16.0-alpine@sha256:6f57a3cf4ec1cfcfc6d7f17eaf42b139372d760baa4b4ef11323d72d0be28ad5"
 	// renovate: datasource=docker depName=alpine
-	alpineImage = "alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
+	alpineImage = "alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
 	// renovate: datasource=docker depName=ghcr.io/gohugoio/hugo
-	hugoImage = "ghcr.io/gohugoio/hugo:v0.172.3@sha256:9a16babd604d23ada7858b9171a4d7d9c5c74c468c71548ba84ef6f4a8b7c050"
+	hugoImage = "ghcr.io/gohugoio/hugo:v0.173.2@sha256:0529a63bdeefc210bf91fda7beb9db9a9a98bb385e3453b3e3936b6b33a992e1"
 	// renovate: datasource=docker depName=alpine/helm
 	helmImage = "alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba"
 )

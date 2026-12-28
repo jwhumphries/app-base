@@ -13,7 +13,7 @@ jobs:
   checks:
     permissions:
       contents: read
-    uses: jwhumphries/app-base/.github/workflows/checks.yml@e612ba2d43e0205735961a8ce44e3c5129ad390c # v0.3.1
+    uses: jwhumphries/app-base/.github/workflows/checks.yml@918ac6b9063f8ac62b4757e85ceba385f6ee8c05 # v0.5.1
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
