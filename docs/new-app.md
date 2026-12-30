@@ -37,8 +37,8 @@ What it does:
    Go imports, ldflags path, `cmd/<name>/`, env prefix, compose project and
    volumes, Taskfile vars, `fly.toml` app and volume, chart name and image,
    `package.json`, README and AGENTS.md.
-3. Pins the release: `dagger.json` toolchain
-   `github.com/jwhumphries/app-base/dagger@<pin>` with its commit `pin`,
+3. Pins the release: `dagger.toml` module
+   `github.com/jwhumphries/app-base/dagger@<sha>` with `# <pin>` after it,
    the reusable workflows `@<sha> # <pin>`, and
    `go get -tool github.com/jwhumphries/app-base/attest@<pin>`.
 4. Writes `LICENSE`, then `git init -b main`.

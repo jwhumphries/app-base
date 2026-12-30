@@ -19,10 +19,10 @@ Each step leaves the app releasable.
 1. **Taskfile.** Replace `justfile` with the flavor's `Taskfile.yml`. Same
    task names as the template (`dev`, `check`, `lint`, `test`, `fmt`,
    `generate`, `build`, `release`, `setup`).
-2. **Thin Dagger entry.** Delete `.dagger/` and the second `dagger.json`;
-   the root `dagger.json` gets the `app-base` toolchain entry from the
-   reference copy, with the app's settings as customizations (`appName`,
-   `templ`, `dataDir`, `chownData`, `hook`, `goInclude`). `task check`
+2. **Thin Dagger entry.** Delete `.dagger/` and every `dagger.json`;
+   the root `dagger.toml` gets the `app-base` module from the reference
+   copy, with the app's own settings (`appName`, `templ`, `dataDir`,
+   `chownData`, `hook`, `goInclude`). `task check`
    must pass through it, so step 5 may need to land first with the strict
    configs held back.
 3. **Compose dev on the dev image.** The flavor's `docker-compose.yml` and
@@ -125,7 +125,7 @@ becomes `version.Version` in step 1 or 2, whichever first touches ldflags.
 
 - Module `therefore` becomes `github.com/jwhumphries/therefore`;
   `version.Tag` becomes `version.Version`.
-- SSG: the toolchain entry's `hook` runs the SSG step after the Vite build
+- SSG: the app-base `hook` setting runs the SSG step after the Vite build
   and `goInclude` adds the embedded posts. If that is not enough, keep a
   small `.dagger/` module that calls the shared one. The `.dagger/go.mod`
   is missing today.
@@ -150,7 +150,7 @@ becomes `version.Version` in step 1 or 2, whichever first touches ldflags.
 Done in one PR (blog#80, one commit per step) and released as v1.0.0. The
 blog has only `main`, no `dev`.
 
-- **Build:** the toolchain's `hugoDir: site` (app-base v0.4.0) builds the
+- **Build:** the `hugoDir` setting (`site`) (app-base v0.4.0) builds the
   Hugo site into `internal/static/dist` and runs `hugo-build` in place of
   the bun checks. `.dagger/` goes.
 - **Hugo runs in the official image** (`ghcr.io/gohugoio/hugo`, pinned by
