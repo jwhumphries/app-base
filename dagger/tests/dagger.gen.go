@@ -62,20 +62,24 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 func (r Tests) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Fixtures *dagger.Directory
+		Template *dagger.Directory
 	}
 	concrete.Fixtures = r.Fixtures
+	concrete.Template = r.Template
 	return json.Marshal(&concrete)
 }
 
 func (r *Tests) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		Fixtures *dagger.Directory
+		Template *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
 	r.Fixtures = concrete.Fixtures
+	r.Template = concrete.Template
 	return nil
 }
 
@@ -292,6 +296,27 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return nil, (*Tests).LintJsFails(&parent, ctx)
+		case "LitestreamOff":
+			var parent Tests
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Tests).LitestreamOff(&parent, ctx)
+		case "LitestreamRefusesToStart":
+			var parent Tests
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Tests).LitestreamRefusesToStart(&parent, ctx)
+		case "LitestreamRestores":
+			var parent Tests
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Tests).LitestreamRestores(&parent, ctx)
 		case "RaceFails":
 			var parent Tests
 			err = json.Unmarshal(parentJSON, &parent)
@@ -368,7 +393,14 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fixtures", err))
 				}
 			}
-			return New(fixtures), nil
+			var template *dagger.Directory
+			if inputArgs["template"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["template"]), &template)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg template", err))
+				}
+			}
+			return New(fixtures, template), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -376,118 +408,134 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 		return dag.Module().
 			WithDescription("Tests for the app-base module, run against the fixture apps in testdata.\n").
 			WithObject(
-				dag.TypeDef().WithObject("Tests", dagger.TypeDefWithObjectOpts{SourceMap: dag.SourceMap("main.go", 23, 6)}).
+				dag.TypeDef().WithObject("Tests", dagger.TypeDefWithObjectOpts{SourceMap: dag.SourceMap("main.go", 26, 6)}).
 					WithFunction(
 						dag.Function("All",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
 							WithDescription("All runs every test in parallel and reports every failure.").
-							WithSourceMap(dag.SourceMap("main.go", 41, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 49, 1))).
 					WithFunction(
 						dag.Function("BuildHugo",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 272, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 283, 1))).
 					WithFunction(
 						dag.Function("BuildSpa",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 238, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 249, 1))).
 					WithFunction(
 						dag.Function("BuildTempl",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 250, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 261, 1))).
 					WithFunction(
 						dag.Function("Chart",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 334, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 345, 1))).
 					WithFunction(
 						dag.Function("ChartPush",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 441, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 452, 1))).
 					WithFunction(
 						dag.Function("CheckReportsEveryFailure",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 212, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 223, 1))).
 					WithFunction(
 						dag.Function("ChecksPassHugo",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 121, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 132, 1))).
 					WithFunction(
 						dag.Function("ChecksPassSpa",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 113, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 124, 1))).
 					WithFunction(
 						dag.Function("ChecksPassTempl",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 117, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 128, 1))).
 					WithFunction(
 						dag.Function("Fmt",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 353, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 364, 1))).
 					WithFunction(
 						dag.Function("FormatCheckFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 189, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 200, 1))).
 					WithFunction(
 						dag.Function("GenerateTempl",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 224, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 235, 1))).
 					WithFunction(
 						dag.Function("HugoBuildFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 125, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 136, 1))).
 					WithFunction(
 						dag.Function("LintGoDevFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 136, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 147, 1))).
 					WithFunction(
 						dag.Function("LintGoFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 130, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 141, 1))).
 					WithFunction(
 						dag.Function("LintJsFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 179, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 190, 1))).
+					WithFunction(
+						dag.Function("LitestreamOff",
+							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
+							WithDescription("LitestreamOff checks that nothing of Litestream is in a default image.").
+							WithSourceMap(dag.SourceMap("litestream.go", 22, 1))).
+					WithFunction(
+						dag.Function("LitestreamRefusesToStart",
+							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
+							WithSourceMap(dag.SourceMap("litestream.go", 41, 1))).
+					WithFunction(
+						dag.Function("LitestreamRestores",
+							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
+							WithDescription("LitestreamRestores writes a row, stops the app, and reads the row back from\na second container that starts with an empty /data.").
+							WithSourceMap(dag.SourceMap("litestream.go", 68, 1))).
 					WithFunction(
 						dag.Function("RaceFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 173, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 184, 1))).
 					WithFunction(
 						dag.Function("ReleaseChownData",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 310, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 321, 1))).
 					WithFunction(
 						dag.Function("ReleaseCrossPlatform",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 460, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 471, 1))).
 					WithFunction(
 						dag.Function("ReleaseNonRoot",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 294, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 305, 1))).
 					WithFunction(
 						dag.Function("TemplFmtFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 206, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 217, 1))).
 					WithFunction(
 						dag.Function("TestGoDevFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 142, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 153, 1))).
 					WithFunction(
 						dag.Function("TestGoFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 148, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 159, 1))).
 					WithFunction(
 						dag.Function("TestJsFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 201, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 212, 1))).
 					WithFunction(
 						dag.Function("TypecheckFails",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
-							WithSourceMap(dag.SourceMap("main.go", 184, 1))).
-					WithField("Fixtures", dag.TypeDef().WithObject("Directory"), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 24, 2)}).
+							WithSourceMap(dag.SourceMap("main.go", 195, 1))).
+					WithField("Fixtures", dag.TypeDef().WithObject("Directory"), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 27, 2)}).
+					WithField("Template", dag.TypeDef().WithObject("Directory"), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 28, 2)}).
 					WithConstructor(
 						dag.Function("New",
 							dag.TypeDef().WithObject("Tests")).
-							WithSourceMap(dag.SourceMap("main.go", 27, 1)).
-							WithArg("fixtures", dag.TypeDef().WithObject("Directory").WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 30, 2), DefaultPath: "/dagger/testdata", Ignore: []string{"**/node_modules", "**/dist", "!**/dist/.gitkeep", "**/*_templ.go", "**/.DS_Store"}}))), nil
+							WithSourceMap(dag.SourceMap("main.go", 31, 1)).
+							WithArg("fixtures", dag.TypeDef().WithObject("Directory").WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 34, 2), DefaultPath: "/dagger/testdata", Ignore: []string{"**/node_modules", "**/dist", "!**/dist/.gitkeep", "**/*_templ.go", "**/.DS_Store"}}).
+							WithArg("template", dag.TypeDef().WithObject("Directory").WithOptional(true), dagger.FunctionWithArgOpts{Description: "The spa template, the smallest app here with a SQLite database.", SourceMap: dag.SourceMap("main.go", 38, 2), DefaultPath: "/spa", Ignore: []string{"**/node_modules", "**/dist", "!**/dist/.gitkeep", "bin", "**/.DS_Store"}}))), nil
 	default:
 		return nil, fmt.Errorf("unknown object %s", parentName)
 	}
