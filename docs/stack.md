@@ -30,6 +30,7 @@ frontend tooling and the deploy files.
 | golangci-lint | v2.16.0 | `dagger/images.go` (moves with Go: `renovate-config:go`) |
 | Dev image (Go, bun 1.4.5, air v1.67.6, git) | `app-base-dev:latest@sha256:…` | `image/Dockerfile`; digest in each `docker-compose.yml` and `dagger/images.go` |
 | Release base | alpine 3.25 | `dagger/images.go` |
+| Litestream (apps that set `litestreamDbVar`) | 0.5.21 | `dagger/images.go` |
 | Hugo (`hugoDir` apps; brings its own Go, Node.js and npm) | v0.172.3 | `dagger/images.go`; digest in the app's `docker-compose.yml` |
 | Echo v5, cobra, viper, GORM + ncruces sqlite, templ | | each flavor's `go.mod`; templ through a `tool` directive |
 | attest | `attest/vX.Y.Z` | app `go.mod` `tool` directive (`go tool attest`) |
@@ -82,6 +83,13 @@ tag vX.Y.Z ───────────────────────
   committed. `go generate ./...` covers templ only; the Vite build is a
   container step (`task generate`). `dist/.gitkeep` keeps `go:embed`
   compiling on a fresh clone.
+- **Backups.** Off by default. With `litestreamDbVar` set in `dagger.toml`,
+  the release image runs the app under Litestream, which copies the sqlite
+  database to an S3-compatible bucket about once a second and restores it when
+  the volume is empty. It shares the file with the app's ncruces driver through
+  ordinary SQLite locks, so do not build with the `sqlite3_flock` or
+  `sqlite3_dotlk` tags, and keep WAL mode and the 5 s `busy_timeout`. See
+  [deploy-fly.md](deploy-fly.md#backups).
 - **attest.** The pre-push hook runs the checks on the exact tree being
   pushed and stores a signed note on it. CI trusts keys from
   `.attest/allowed_signers` on `main` and skips the checks when the note is

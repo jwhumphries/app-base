@@ -45,6 +45,7 @@ booleans are `"true"`/`"false"`):
 | `chartDir` | `chart` | Helm chart; `values.yaml` needs an `image.digest` key |
 | `dataDir` | none | Directory in the release image owned by the app user |
 | `chownData` | `false` | Start as root, chown `dataDir`, then drop to the app user |
+| `litestreamDbVar` | none | Name of the environment variable that holds the sqlite path, such as `MY_APP_DB_PATH`; the release image then backs that database up with Litestream ([docs/deploy-fly.md](../docs/deploy-fly.md#backups)) |
 
 ## Functions
 
@@ -97,6 +98,8 @@ booleans are `"true"`/`"false"`):
 
 ## Tests
 
-`task dagger:test` runs `tests/` against the fixture apps in `testdata/`.
+`task dagger:test` runs `tests/` against the fixture apps in `testdata/`. The
+Litestream tests use the `spa/` template, because the fixtures have no
+database, and a local S3 server.
 `task dagger:check-fixtures` runs `dagger check` in each fixture through its
 `dagger.toml`. `task dagger:generate` refreshes the committed generated code.
