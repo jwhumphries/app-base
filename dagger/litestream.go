@@ -13,7 +13,10 @@ var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // The credentials stay out of the file: Litestream reads AWS_ACCESS_KEY_ID
 // and AWS_SECRET_ACCESS_KEY itself.
-const litestreamConfig = `dbs:
+const litestreamConfig = `snapshot:
+  retention: 168h
+heartbeat-url: '${LITESTREAM_HEARTBEAT_URL}'
+dbs:
   - path: '${%s}'
     restore-if-db-not-exists: true
     replica:
