@@ -34,6 +34,15 @@ if grep -nE -- '--token +"?(env|file|cmd):([^/]|/[^/])' "$wf"/*.yml; then
   fails=1
 fi
 
+# Apps carry no engine version, so every job must install the same one.
+engines="$(yq -N '.jobs[].steps[]? | select(.uses // "" | test("^dagger/dagger-for-github@")) | .with.version' \
+  "$wf"/{checks,release,ci}.yml | sort -u)"
+module="$(yq -p toml -oy '.engineVersion' "$root/dagger/dagger-module.toml")"
+if [ "$engines" != "${module#v}" ]; then
+  echo "FAIL: workflows install Dagger ${engines//$'\n'/ }, but dagger/dagger-module.toml needs $module"
+  fails=1
+fi
+
 t="$(mktemp -d)"
 trap 'rm -rf "$t"' EXIT
 mkdir "$t/home"
@@ -123,16 +132,26 @@ ci revoked false
 # The release settings step, run in each flavor as GitHub would.
 yq '.jobs.publish.steps[] | select(.id == "settings") | .run' "$wf/release.yml" > "$t/settings.sh"
 settings() {
-  local flavor="$1" tag="$2" want="$3" got
+  local dir="$1" tag="$2" want="$3" got flavor
+  flavor="$(basename "$dir")"
   : > "$t/out"
-  got="$(cd "$root/$flavor" && REF_TYPE=tag TAG="$tag" OWNER=JWHumphries IMAGE="" CHART_REGISTRY="" GITHUB_OUTPUT="$t/out" \
+  got="$(cd "$dir" && REF_TYPE=tag TAG="$tag" OWNER=JWHumphries IMAGE="" CHART_REGISTRY="" GITHUB_OUTPUT="$t/out" \
     bash --noprofile --norc -eo pipefail "$t/settings.sh" >/dev/null 2>&1 && grep -E '^(tags|image)=' "$t/out" | cut -d= -f2- | paste -sd' ' - || echo error)"
   if [ "$got" = "$want" ]; then echo "ok   settings $flavor $tag: $got"; else echo "FAIL settings $flavor $tag: got $got, want $want"; fails=1; fi
 }
 for flavor in spa templ; do
-  settings "$flavor" v1.2.3 "v1.2.3,latest ghcr.io/jwhumphries/blank-slate"
-  settings "$flavor" v1.2.3-rc.1 "v1.2.3-rc.1 ghcr.io/jwhumphries/blank-slate"
-  settings "$flavor" 1.2.3 error
+  settings "$root/$flavor" v1.2.3 "v1.2.3,latest ghcr.io/jwhumphries/blank-slate"
+  settings "$root/$flavor" v1.2.3-rc.1 "v1.2.3-rc.1 ghcr.io/jwhumphries/blank-slate"
+  settings "$root/$flavor" 1.2.3 error
 done
+
+# An app that takes the new workflow before moving off dagger.json still releases.
+mkdir -p "$t/legacy/chart" "$t/unnamed/chart"
+cp "$root/spa/chart/values.yaml" "$t/legacy/chart/"
+cp "$root/spa/chart/values.yaml" "$t/unnamed/chart/"
+echo '{"name": "blank-slate", "engineVersion": "v1.0.0"}' > "$t/legacy/dagger.json"
+echo '[modules.app-base]' > "$t/unnamed/dagger.toml"
+settings "$t/legacy" v1.2.3 "v1.2.3,latest ghcr.io/jwhumphries/blank-slate"
+settings "$t/unnamed" v1.2.3 error
 
 exit "$fails"

@@ -7,7 +7,7 @@ on:
   workflow_call:
     inputs:
       working-directory:
-        description: App directory holding dagger.json, relative to the repo root
+        description: App directory holding dagger.toml, relative to the repo root
         type: string
         default: .
       required-checks:
@@ -116,17 +116,6 @@ jobs:
           echo "SKIPPED checks: $REASON"
           echo "**Checks skipped**: $REASON" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Read Dagger engine version (no valid attestation)
-        id: engine
-        if: steps.verify.outputs.verified != 'true'
-        env:
-          REASON: ${{ steps.verify.outputs.reason }}
-        run: |
-          echo "**Checks ran**: $REASON" >> "$GITHUB_STEP_SUMMARY"
-          v="$(jq -r '.engineVersion // empty' "${WORKDIR}/dagger.json")"
-          [ -n "$v" ] || { echo "::error::${WORKDIR}/dagger.json has no engineVersion"; exit 1; }
-          echo "version=${v#v}" >> "$GITHUB_OUTPUT"
-
       - name: Log in to Docker Hub (no valid attestation)
         if: steps.verify.outputs.verified != 'true' && env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -142,7 +131,7 @@ jobs:
         if: steps.verify.outputs.verified != 'true'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: ${{ steps.engine.outputs.version }}
+          version: "1.0.0"
 
       - name: Run checks (no valid attestation)
         if: steps.verify.outputs.verified != 'true'
@@ -151,4 +140,5 @@ jobs:
           REASON: ${{ steps.verify.outputs.reason }}
         run: |
           echo "RUNNING checks: $REASON"
+          echo "**Checks ran**: $REASON" >> "$GITHUB_STEP_SUMMARY"
           dagger --progress=plain check

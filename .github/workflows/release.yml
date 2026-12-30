@@ -7,7 +7,7 @@ on:
   workflow_call:
     inputs:
       working-directory:
-        description: App directory holding dagger.json, chart/ and fly.toml, relative to the repo root
+        description: App directory holding dagger.toml, chart/ and fly.toml, relative to the repo root
         type: string
         default: .
       required-checks:
@@ -19,7 +19,7 @@ on:
         type: string
         default: ""
       image:
-        description: Image without tag (default ghcr.io/<owner>/<dagger.json name>)
+        description: Image without tag (default ghcr.io/<owner>/<appName in dagger.toml>)
         type: string
         default: ""
       platforms:
@@ -149,17 +149,6 @@ jobs:
           echo "SKIPPED checks: $REASON"
           echo "**Checks skipped**: $REASON" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Read Dagger engine version (no valid attestation)
-        id: engine
-        if: steps.verify.outputs.verified != 'true'
-        env:
-          REASON: ${{ steps.verify.outputs.reason }}
-        run: |
-          echo "**Checks ran**: $REASON" >> "$GITHUB_STEP_SUMMARY"
-          v="$(jq -r '.engineVersion // empty' "${WORKDIR}/dagger.json")"
-          [ -n "$v" ] || { echo "::error::${WORKDIR}/dagger.json has no engineVersion"; exit 1; }
-          echo "version=${v#v}" >> "$GITHUB_OUTPUT"
-
       - name: Log in to Docker Hub (no valid attestation)
         if: steps.verify.outputs.verified != 'true' && env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -175,7 +164,7 @@ jobs:
         if: steps.verify.outputs.verified != 'true'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: ${{ steps.engine.outputs.version }}
+          version: "1.0.0"
 
       - name: Run checks (no valid attestation)
         if: steps.verify.outputs.verified != 'true'
@@ -184,6 +173,7 @@ jobs:
           REASON: ${{ steps.verify.outputs.reason }}
         run: |
           echo "RUNNING checks: $REASON"
+          echo "**Checks ran**: $REASON" >> "$GITHUB_STEP_SUMMARY"
           dagger --progress=plain check
 
   publish:
@@ -223,9 +213,12 @@ jobs:
           [ "$REF_TYPE" = tag ] || { echo "::error::release runs on v* tags, not $REF_TYPE $TAG"; exit 1; }
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::tag $TAG is not vX.Y.Z"; exit 1; }
           owner="$(tr '[:upper:]' '[:lower:]' <<< "$OWNER")"
-          engine="$(jq -r '.engineVersion // empty' dagger.json)"
-          name="$(jq -r '.name // empty' dagger.json)"
-          [ -n "$engine" ] && [ -n "$name" ] || { echo "::error::dagger.json needs name and engineVersion"; exit 1; }
+          if [ -f dagger.toml ]; then
+            name="$(yq -p toml -oy '.modules.app-base.settings.appName // ""' dagger.toml)"
+          else
+            name="$(jq -r '.name // empty' dagger.json)"
+          fi
+          [ -n "$name" ] || { echo "::error::set appName in dagger.toml, under [modules.app-base.settings]"; exit 1; }
           image="${IMAGE:-ghcr.io/$owner/$name}"
           repo="$(yq '.image.repository' chart/values.yaml)"
           [ "$repo" = "$image" ] || { echo "::error::chart/values.yaml image.repository is $repo, but the image is $image"; exit 1; }
@@ -234,7 +227,6 @@ jobs:
           tee -a "$GITHUB_OUTPUT" <<OUT
           version=$TAG
           tags=$tags
-          engine=${engine#v}
           image=$image
           chart-registry=${CHART_REGISTRY:-oci://ghcr.io/$owner/charts}
           OUT
@@ -253,7 +245,7 @@ jobs:
       - name: Install Dagger CLI
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: ${{ steps.settings.outputs.engine }}
+          version: "1.0.0"
 
       - name: Publish image
         id: image
