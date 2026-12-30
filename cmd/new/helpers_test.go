@@ -86,20 +86,13 @@ func main() { _ = config.EnvPrefix + name }
 `,
 	"spa/internal/config/config.go": "package config\n\n// EnvPrefix is BLANK_SLATE.\nconst EnvPrefix = \"BLANK_SLATE\"\n\nconst db = \"/data/blank_slate.db\"\n",
 	"spa/internal/names.txt":        "BlankSlate blankslate\n",
-	"spa/dagger.json": `{
-  "name": "blank-slate",
-  "engineVersion": "v1.0.0",
-  "toolchains": [
-    {
-      "name": "app-base",
-      "source": "../dagger",
-      "customizations": [
-        {"argument": "source", "defaultPath": "/spa"},
-        {"argument": "appName", "default": "blank-slate"}
-      ]
-    }
-  ]
-}
+	"spa/dagger.toml": `[modules.app-base]
+source = "../dagger"
+legacy-default-path = true
+
+[modules.app-base.settings]
+source = "."
+appName = "blank-slate"
 `,
 	"spa/.github/workflows/ci.yml": "jobs:\n  checks:\n    uses: jwhumphries/app-base/.github/workflows/checks.yml@" + testPinSHA + " # v0.0.9\n",
 	"spa/.golangci.yml":            "formatters:\n  settings:\n    goimports:\n      local-prefixes:\n        - github.com/jwhumphries\n",

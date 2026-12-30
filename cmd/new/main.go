@@ -49,7 +49,7 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	fl.StringVar(&o.From, "from", "", "app-base git repo to copy from (default: the checkout around the working directory)")
 	fl.StringVar(&o.Repo, "repo", defaultRepoURL, "app-base URL fetched when there is no checkout")
 	fl.StringVar(&o.Ref, "ref", "", "app-base commit to copy the template from (default: HEAD of a checkout, else this tool's version)")
-	fl.StringVar(&o.Pin, "pin", "", "app-base release the app pins its Dagger toolchain, workflows and attest to (default: newest vX.Y.Z tag at or before --ref)")
+	fl.StringVar(&o.Pin, "pin", "", "app-base release the app pins its Dagger module, workflows and attest to (default: newest vX.Y.Z tag at or before --ref)")
 	fl.BoolVar(&o.Commit, "commit", false, "make the first commit")
 	fl.BoolVar(&o.Offline, "offline", false, "write the attest tool directive without go get (go.sum is then left to go mod tidy)")
 	if err := fl.Parse(args); err != nil {
@@ -231,10 +231,10 @@ func addAttestTool(dir string, p pin, offline bool) error {
 }
 
 // selfCheck fails if any spelling of the placeholder, the template module
-// path or the in-repo toolchain survived.
+// path or the in-repo module survived.
 func selfCheck(dir string, s spec) error {
 	leftovers := []string{
-		`"../dagger"`, `"defaultPath"`, "github.com/" + templateOwner + "/" + placeholder,
+		`"../dagger"`, "github.com/" + templateOwner + "/" + placeholder,
 	}
 	for _, f := range flavors {
 		leftovers = append(leftovers, repoModule+"/"+f)

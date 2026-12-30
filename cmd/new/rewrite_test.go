@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -130,51 +129,31 @@ func TestRulesUppercaseImageOwner(t *testing.T) {
 
 var testPin = pin{Label: "v1.2.3", Commit: testPinSHA, GoVersion: "v1.2.3"}
 
-func TestDaggerJSONFlavors(t *testing.T) {
+func TestDaggerTOMLFlavors(t *testing.T) {
 	for _, flavor := range flavors {
-		in, err := os.ReadFile(filepath.Join("..", "..", flavor, "dagger.json"))
+		in, err := os.ReadFile(filepath.Join("..", "..", flavor, "dagger.toml"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		out, err := daggerJSON(in, testPin)
+		out, err := daggerTOML(in, testPin)
 		if err != nil {
 			t.Fatalf("%s: %v", flavor, err)
 		}
-		var doc struct {
-			Toolchains []map[string]any `json:"toolchains"`
-		}
-		if err := json.Unmarshal(out, &doc); err != nil {
-			t.Fatal(err)
-		}
-		tc := doc.Toolchains[0]
-		if tc["source"] != "github.com/jwhumphries/app-base/dagger@v1.2.3" || tc["pin"] != testPinSHA || tc["name"] != "app-base" {
-			t.Errorf("%s: toolchain %v", flavor, tc)
-		}
-		mustNotContain(t, flavor+"/dagger.json", string(out), "defaultPath", "../dagger")
-		mustContain(t, flavor+"/dagger.json", string(out), `{"argument": "appName", "default": "blank-slate"}`)
+		mustContain(t, flavor+"/dagger.toml", string(out),
+			"[modules.app-base]\nsource = \"github.com/jwhumphries/app-base/dagger@"+testPinSHA+"\" # v1.2.3\n", "appName = \"blank-slate\"\n")
+		mustNotContain(t, flavor+"/dagger.toml", string(out), "../dagger", `source = "."`)
 	}
 }
 
-func TestDaggerJSONNeedsLocalSource(t *testing.T) {
-	if _, err := daggerJSON([]byte(`{"toolchains": [{"source": "github.com/x/y@v1"}]}`), testPin); err == nil {
-		t.Fatal("want error for a dagger.json without ../dagger")
-	}
-}
-
-func TestDaggerJSONLastCustomization(t *testing.T) {
-	in := `{
-  "toolchains": [
-    {
-      "source": "../dagger",
-      "customizations": [
-        {"argument": "appName", "default": "x"},
-        {"argument": "source", "defaultPath": "/spa"}
-      ]
-    }
-  ]
-}`
-	if _, err := daggerJSON([]byte(in), testPin); err == nil {
-		t.Fatal("want an error rather than a dangling comma")
+func TestDaggerTOMLNeedsBothTemplateSources(t *testing.T) {
+	for name, in := range map[string]string{
+		"remote module":      "[modules.app-base]\nsource = \"github.com/x/y@v1\"\n\n[modules.app-base.settings]\nsource = \".\"\n",
+		"no source setting":  "[modules.app-base]\nsource = \"../dagger\"\n",
+		"unexpected setting": "[modules.app-base]\nsource = \"../dagger\"\n\n[modules.app-base.settings]\nsource = \"/other\"\n",
+	} {
+		if _, err := daggerTOML([]byte(in), testPin); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
 	}
 }
 
