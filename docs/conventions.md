@@ -46,7 +46,7 @@ Configs: `.golangci.yml`, `frontend/eslint.config.js`,
 | Only `main` calls `os.Exit` | lint: `forbidigo` (excluded in `cmd/*/main.go`) |
 | viper and the environment are read only in `internal/config`, once, into a typed, validated `Config`; env prefix is the app name in UPPER_SNAKE | lint: `forbidigo` (`viper.Get*`, `os.Getenv`, `os.LookupEnv`) and `depguard` `no-cli-in-internal` (viper, cobra) |
 | Outbound HTTP: `http.NewRequestWithContext`, a client with a timeout, bodies closed | lint: `forbidigo` (`http.Get`, `http.DefaultClient`), `noctx`, `bodyclose` |
-| Passwords: argon2id; sessions: random token in an `HttpOnly`, `SameSite=Lax` cookie, SHA-256 stored server-side | lint (partial): `depguard` bans bcrypt; the session model is judgement |
+| Passwords: argon2id; sessions: random token in an `HttpOnly`, `SameSite=Lax` cookie, SHA-256 stored server-side; both come from `app-base/auth` (`auth/README.md`) | lint (partial): `depguard` bans bcrypt; the session model is judgement |
 | CSRF is Echo's `Sec-Fetch-Site` check, no tokens | judgement: middleware wiring |
 | `//nolint` names the linter and gives a reason | lint: `nolintlint` |
 | Switches over enums are exhaustive (`default` counts) | lint: `exhaustive` |

@@ -39,6 +39,7 @@ Then the one-time steps in [docs/new-app.md](docs/new-app.md).
 | `dagger/` | shared Dagger module and its tests |
 | `image/` | dev image, `ghcr.io/jwhumphries/app-base-dev` |
 | `attest/` | sign and verify check attestations |
+| `auth/` | Go module for sign-in: passwords, tokens, Google, GitHub, passkeys ([README](auth/README.md)) |
 | `docs/` | stack, conventions, new app, CI, deploy and migration docs |
 | `.github/workflows/` | reusable `checks.yml` and `release.yml`, and app-base's own CI |
 | `shared-files.txt` | files both flavors carry identically (`task shared-files:check`) |
@@ -48,7 +49,8 @@ Then the one-time steps in [docs/new-app.md](docs/new-app.md).
 
 One `vX.Y.Z` tag versions the Dagger module, the reusable workflows and
 `cmd/new`; `attest/vX.Y.Z` on the same commit versions the attest module.
-New apps pin both.
+New apps pin both. `auth/vX.Y.Z` versions the auth module, which an app adds
+with `go get` when it needs sign-in.
 
 ## Working on app-base
 
@@ -56,6 +58,6 @@ New apps pin both.
 task templ:dev                  # or spa:dev
 task templ:check                # or spa:check
 task new:test                   # scaffold both flavors and build them
-task dagger:test attest:test shared-files:check workflows:check
+task dagger:test attest:test auth:test shared-files:check workflows:check
 task image:build image:versions
 ```
