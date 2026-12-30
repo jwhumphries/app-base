@@ -22,6 +22,7 @@ jobs:
       templ: ${{ steps.diff.outputs.templ }}
       shared: ${{ steps.diff.outputs.shared }}
       attest: ${{ steps.diff.outputs.attest }}
+      auth: ${{ steps.diff.outputs.auth }}
       deploy: ${{ steps.diff.outputs.deploy }}
       new: ${{ steps.diff.outputs.new }}
     steps:
@@ -45,13 +46,14 @@ jobs:
           all=$(has '^(\.github/workflows/|Taskfile\.yml$)')
           dagger=$(has '^dagger(/|\.toml$|\.lock$)')
           if [ "$all" = true ]; then
-            image=true; dagger=true; spa=true; templ=true; shared=true; attest=true; deploy=true; new=true
+            image=true; dagger=true; spa=true; templ=true; shared=true; attest=true; auth=true; deploy=true; new=true
           else
             image=$(has '^image/')
             spa=$(has '^spa/'); [ "$dagger" = true ] && spa=true
             templ=$(has '^templ/'); [ "$dagger" = true ] && templ=true
             shared=$(has '^(spa/|templ/|shared-files\.txt$|go\.(mod|sum)$|[^/]+\.go$)')
             attest=$(has '^(attest/|(spa|templ)/\.githooks/)')
+            auth=$(has '^auth/')
             deploy=$(has '^(\.github/scripts/|attest/|dagger/images\.go$|dagger/dagger-module\.toml$|(spa|templ)/(chart/|fly\.toml$|\.github/workflows/))')
             new=$(has '^(cmd/|spa/|templ/|shared-files\.txt$|go\.(mod|sum)$)')
           fi
@@ -62,6 +64,7 @@ jobs:
           templ=$templ
           shared=$shared
           attest=$attest
+          auth=$auth
           deploy=$deploy
           new=$new
           OUT
@@ -254,6 +257,27 @@ jobs:
           go vet ./...
           go test -race ./...
 
+  auth:
+    needs: changes
+    if: needs.changes.outputs.auth == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: auth/go.mod
+          cache: false
+
+      - name: Vet and test auth
+        working-directory: auth
+        run: |
+          go vet ./...
+          go test -race ./...
+
   workflows:
     needs: changes
     if: needs.changes.outputs.deploy == 'true'
@@ -308,7 +332,7 @@ jobs:
           go test -count=1 -v ./cmd/new/...
 
   required:
-    needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest, workflows, new]
+    needs: [changes, dev-image, dagger-module, spa, templ, shared-files, attest, auth, workflows, new]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
