@@ -1,0 +1,13 @@
+[modules.dagger-go-sdk]
+source = "github.com/dagger/go-sdk"
+
+[sdks.go]
+module = "dagger-go-sdk"
+
+[sdks.go.scopes.dagger]
+is-module = true
+name = "app-base"
+
+[sdks.go.scopes."dagger/tests"]
+clients = ["./dagger"]
+is-module = true

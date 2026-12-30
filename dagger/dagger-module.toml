@@ -1,0 +1,6 @@
+name = "app-base"
+engineVersion = "v1.0.0"
+include = ["!testdata", "!tests", "!scripts"]
+
+[runtime]
+source = "go"

@@ -40,10 +40,15 @@ tasks:
     desc: Run the Dagger module's test suite
     dir: dagger/tests
     cmds:
-      - dagger call all
+      - dagger -m . call all
+
+  dagger:generate:
+    desc: Regenerate the committed code of the Dagger modules; run it after changing them
+    cmds:
+      - dagger generate -y
 
   dagger:check-fixtures:
-    desc: Run app-base check on each fixture app through its toolchains entry
+    desc: Run app-base check on each fixture app through its dagger.toml
     cmds:
       - for: [spa, templ, hugo]
         cmd: cd dagger/testdata/{{.ITEM}} && dagger call app-base settings && dagger check

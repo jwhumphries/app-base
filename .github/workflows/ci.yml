@@ -43,7 +43,7 @@ jobs:
           printf 'Changed files:\n%s\n' "$files"
           has() { grep -Eq "$1" <<< "$files" && echo true || echo false; }
           all=$(has '^(\.github/workflows/|Taskfile\.yml$)')
-          dagger=$(has '^dagger/')
+          dagger=$(has '^dagger(/|\.toml$|\.lock$)')
           if [ "$all" = true ]; then
             image=true; dagger=true; spa=true; templ=true; shared=true; attest=true; deploy=true; new=true
           else
@@ -52,7 +52,7 @@ jobs:
             templ=$(has '^templ/'); [ "$dagger" = true ] && templ=true
             shared=$(has '^(spa/|templ/|shared-files\.txt$|go\.(mod|sum)$|[^/]+\.go$)')
             attest=$(has '^(attest/|(spa|templ)/\.githooks/)')
-            deploy=$(has '^(\.github/scripts/|attest/|dagger/images\.go$|(spa|templ)/(chart/|fly\.toml$|\.github/workflows/))')
+            deploy=$(has '^(\.github/scripts/|attest/|dagger/images\.go$|dagger/dagger-module\.toml$|(spa|templ)/(chart/|fly\.toml$|\.github/workflows/))')
             new=$(has '^(cmd/|spa/|templ/|shared-files\.txt$|go\.(mod|sum)$)')
           fi
           tee -a "$GITHUB_OUTPUT" <<OUT
@@ -132,11 +132,14 @@ jobs:
         with:
           version: "1.0.0"
 
+      - name: Committed generated code is current
+        run: dagger --progress=plain check
+
       - name: Module tests
         working-directory: dagger/tests
-        run: dagger --progress=plain call all
+        run: dagger --progress=plain -m . call all
 
-      - name: Fixture apps through their toolchain entry
+      - name: Fixture apps through their dagger.toml
         run: |
           for app in spa templ hugo; do
             (cd "dagger/testdata/$app" && dagger --progress=plain check)
@@ -172,7 +175,7 @@ jobs:
         with:
           version: "1.0.0"
 
-      - name: Check spa through its toolchain entry
+      - name: Check spa through its dagger.toml
         working-directory: spa
         run: dagger --progress=plain check
 
@@ -206,7 +209,7 @@ jobs:
         with:
           version: "1.0.0"
 
-      - name: Check templ through its toolchain entry
+      - name: Check templ through its dagger.toml
         working-directory: templ
         run: dagger --progress=plain check
 

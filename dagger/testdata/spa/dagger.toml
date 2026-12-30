@@ -1,0 +1,6 @@
+[modules.app-base]
+source = "../.."
+legacy-default-path = true
+
+[modules.app-base.settings]
+source = "."

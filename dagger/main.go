@@ -1,6 +1,6 @@
 // Shared checks, builds and releases for app-base Go + Vite apps.
 //
-// Apps consume it as a toolchains entry in dagger.json and set the
+// Apps consume it as a module in dagger.toml and set the
 // constructor arguments below as customizations.
 package main
 

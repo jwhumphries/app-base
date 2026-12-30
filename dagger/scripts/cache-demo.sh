@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs `app-base check` on a copy of the spa fixture through a toolchain
-# entry, then edits a README, a Go file and a .tsx file in turn, printing
+# Runs `app-base check` on a copy of the spa fixture through its
+# dagger.toml, then edits a README, a Go file and a .tsx file in turn, printing
 # the wall time and the execs that ran (not CACHED) for each step.
 set -euo pipefail
 
@@ -10,11 +10,14 @@ rm -rf "$work" && mkdir -p "$work"
 trap 'rm -rf "$work"' EXIT
 
 cp -R "$root/dagger/testdata/spa/." "$work/"
-cat > "$work/dagger.json" <<JSON
-{"name": "cache-demo", "engineVersion": "v1.0.0",
- "toolchains": [{"name": "app-base", "source": "../../dagger",
-   "customizations": [{"argument": "source", "defaultPath": "/tmp/cache-demo"}]}]}
-JSON
+cat > "$work/dagger.toml" <<TOML
+[modules.app-base]
+source = "../../dagger"
+legacy-default-path = true
+
+[modules.app-base.settings]
+source = "."
+TOML
 
 step() {
   local name=$1 log="$work/.$1.log" start end
