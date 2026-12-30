@@ -139,6 +139,18 @@ const daggerJSONFixture = `{
 }
 `
 
+const daggerTOMLFixture = `[modules.other]
+source = "github.com/x/y@v1"
+
+[modules.app-base]
+source = "github.com/jwhumphries/app-base/dagger@918ac6b9063f8ac62b4757e85ceba385f6ee8c05" # v0.5.1
+legacy-default-path = true
+
+[modules.app-base.settings]
+source = "/spa"
+appName = "app"
+`
+
 // repo is a bare "remote" plus clones of it.
 type repo struct {
 	t      *testing.T

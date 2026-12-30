@@ -126,7 +126,7 @@ type options struct {
 func (a *app) flags(name string, o *options) *flag.FlagSet {
 	fs := flag.NewFlagSet("attest "+name, flag.ContinueOnError)
 	fs.SetOutput(a.stderr)
-	fs.StringVar(&o.dir, "dir", "", "app directory inside the repo, holding dagger.json and .attest/ (git config attest.dir, default .)")
+	fs.StringVar(&o.dir, "dir", "", "app directory inside the repo, holding dagger.toml and .attest/ (git config attest.dir, default .)")
 	fs.StringVar(&o.notesRef, "notes-ref", defaultNotesRef, "notes ref holding attestations")
 	fs.StringVar(&o.namespace, "namespace", defaultNamespace, "ssh-keygen signature namespace")
 	return fs
@@ -198,7 +198,7 @@ func (a *app) signCmd(args []string) error {
 	fs := a.flags("sign", &o)
 	revFlags(fs, &o)
 	signFlags(fs, &o)
-	fs.StringVar(&o.module, "module", "", "Dagger module recorded in the statement (default: read from dagger.json in the tree)")
+	fs.StringVar(&o.module, "module", "", "Dagger module recorded in the statement (default: read from dagger.toml in the tree)")
 	if err := fs.Parse(args); err != nil {
 		return usageErr(err)
 	}

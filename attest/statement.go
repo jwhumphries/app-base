@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"regexp"
 	"strings"
 )
 
@@ -141,8 +142,22 @@ func parseDagger(b []byte) (module, engine string) {
 	return first(module, "none"), first(d.EngineVersion, "none")
 }
 
-// daggerInfo reads dagger.json from the tree, in dir or dir/.dagger.
+var tomlModuleSourceRE = regexp.MustCompile(`(?m)^\[modules\.app-base\]\n(?:[^\[\n].*\n|\n)*?source = "([^"]+)"`)
+
+// parseDaggerTOML returns the app-base module source, or "none".
+func parseDaggerTOML(b []byte) string {
+	if m := tomlModuleSourceRE.FindSubmatch(b); m != nil {
+		return string(m[1])
+	}
+	return "none"
+}
+
+// daggerInfo reads dagger.toml, which records no engine version, or else
+// dagger.json in dir or dir/.dagger from the tree.
 func (a *app) daggerInfo(tree, dir string) (module, engine string) {
+	if b, err := a.git(nil, "cat-file", "blob", tree+":"+path.Join(dir, "dagger.toml")); err == nil {
+		return parseDaggerTOML(b), "none"
+	}
 	for _, p := range []string{path.Join(dir, "dagger.json"), path.Join(dir, ".dagger", "dagger.json")} {
 		b, err := a.git(nil, "cat-file", "blob", tree+":"+p)
 		if err == nil {

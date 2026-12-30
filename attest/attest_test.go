@@ -282,7 +282,7 @@ func TestCheckEnvironment(t *testing.T) {
 	}
 }
 
-func TestDaggerJSONLocations(t *testing.T) {
+func TestDaggerConfigLocations(t *testing.T) {
 	tests := []struct {
 		name, path, dir, module, engine string
 	}{
@@ -290,6 +290,8 @@ func TestDaggerJSONLocations(t *testing.T) {
 		{".dagger dir", ".dagger/dagger.json", "", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
 		{"app subdirectory", "app/dagger.json", "app", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
 		{"app subdirectory, .dagger", "app/.dagger/dagger.json", "app", "github.com/jwhumphries/app-base/dagger@v0.1.0", "v1.0.0"},
+		{"dagger.toml", "dagger.toml", "", "github.com/jwhumphries/app-base/dagger@918ac6b9063f8ac62b4757e85ceba385f6ee8c05", "none"},
+		{"app subdirectory, dagger.toml", "app/dagger.toml", "app", "github.com/jwhumphries/app-base/dagger@918ac6b9063f8ac62b4757e85ceba385f6ee8c05", "none"},
 		{"absent", "", "", "none", "none"},
 	}
 	for _, tc := range tests {
@@ -298,7 +300,11 @@ func TestDaggerJSONLocations(t *testing.T) {
 			a := r.clone("a")
 			git(t, a, "rm", "--quiet", "dagger.json")
 			if tc.path != "" {
-				write(t, a, tc.path, daggerJSONFixture)
+				body := daggerJSONFixture
+				if strings.HasSuffix(tc.path, ".toml") {
+					body = daggerTOMLFixture
+				}
+				write(t, a, tc.path, body)
 			}
 			if tc.dir != "" {
 				write(t, a, tc.dir+"/check.sh", checkScript)

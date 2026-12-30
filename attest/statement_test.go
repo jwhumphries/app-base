@@ -104,6 +104,21 @@ func TestParseDagger(t *testing.T) {
 	}
 }
 
+func TestParseDaggerTOML(t *testing.T) {
+	tests := []struct{ name, toml, module string }{
+		{"pinned commit", daggerTOMLFixture, "github.com/jwhumphries/app-base/dagger@918ac6b9063f8ac62b4757e85ceba385f6ee8c05"},
+		{"template", "[modules.app-base]\nsource = \"../dagger\"\n", "../dagger"},
+		{"settings source only", "[modules.app-base.settings]\nsource = \"/spa\"\n", "none"},
+		{"no app-base", "[modules.x]\nsource = \"github.com/x/y@v1\"\n", "none"},
+		{"empty", "", "none"},
+	}
+	for _, tc := range tests {
+		if m := parseDaggerTOML([]byte(tc.toml)); m != tc.module {
+			t.Errorf("%s: got %s, want %s", tc.name, m, tc.module)
+		}
+	}
+}
+
 func TestExpandHome(t *testing.T) {
 	if got := expandHome("~/.ssh/k", "/h"); got != "/h/.ssh/k" {
 		t.Errorf("got %s", got)
