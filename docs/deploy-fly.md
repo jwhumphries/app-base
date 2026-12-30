@@ -120,6 +120,19 @@ last write. Check both after setup and after changing the keys. With wrong keys
 an app whose volume is empty refuses to start, but **one that already has its
 database starts and only logs errors**.
 
+To get an alert, make a check at a service that expects regular pings, such as
+healthchecks.io, and store its URL (optional):
+
+```sh
+fly secrets set --app my-app LITESTREAM_HEARTBEAT_URL=https://...
+```
+
+Litestream requests it every 5 minutes while replication works and stops when
+it fails, so the service alerts on silence. Two limits: an app that sleeps when
+idle also goes silent, so use it with `min_machines_running = 1` and
+`auto_stop_machines = false`; and keys that break while the app runs show up
+only at the next write or restart.
+
 The real check is a restore, which does not touch the live database:
 
 ```sh
@@ -140,8 +153,13 @@ fly ssh console --app my-app -C "litestream restore -timestamp 2026-01-31T09:00:
 
 In `fly.toml` set `MY_APP_DB_PATH = "/data/restored.db"` and a new
 `LITESTREAM_PATH`, such as `my-app-2`, and deploy. The old database and its
-backup stay as they were. Snapshots are kept for 24 hours, so that is about as
-far back as a restore can go.
+backup stay as they were.
+
+Daily snapshots are kept for 7 days, so a restore can reach back at least 6
+days and at most 7, once the backup is that old. The changes between snapshots
+are kept as long as the snapshots: to about 1 s for the last 5 minutes and to
+30 s before that. The bucket holds about eight compressed copies of the
+database plus a week of changes.
 
 ### What can be lost
 
