@@ -120,13 +120,20 @@ func (m *AppBase) Release(
 			WithExec([]string{"install", "-d", "-o", appUser, "-g", appUser, m.DataDir}).
 			WithEnvVariable("DATA_DIR", m.DataDir)
 	}
+	start := binPath
+	if m.LitestreamDBVar != "" {
+		if ctr, err = withLitestream(ctr, platform, binPath, m.LitestreamDBVar); err != nil {
+			return nil, err
+		}
+		start = litestreamEntrypoint
+	}
 	if m.ChownData && m.DataDir != "" {
 		return ctr.
-			WithEnvVariable("APP_BIN", binPath).
+			WithEnvVariable("APP_BIN", start).
 			WithNewFile("/usr/local/bin/entrypoint", chownEntrypoint, dagger.ContainerWithNewFileOpts{Permissions: 0o755}).
 			WithEntrypoint([]string{"/usr/local/bin/entrypoint"}), nil
 	}
-	return ctr.WithUser(appUser).WithEntrypoint([]string{binPath}), nil
+	return ctr.WithUser(appUser).WithEntrypoint([]string{start}), nil
 }
 
 // Publish pushes the release image under each tag and returns the

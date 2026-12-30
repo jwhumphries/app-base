@@ -11,4 +11,6 @@ const (
 	hugoImage = "ghcr.io/gohugoio/hugo:v0.173.2@sha256:0529a63bdeefc210bf91fda7beb9db9a9a98bb385e3453b3e3936b6b33a992e1"
 	// renovate: datasource=docker depName=alpine/helm
 	helmImage = "alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba"
+	// renovate: datasource=docker depName=litestream/litestream
+	litestreamImage = "litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1"
 )

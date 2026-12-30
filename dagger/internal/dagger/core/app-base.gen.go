@@ -16,30 +16,31 @@ type AppBase struct { // app-base (../../../../:0:0)
 	// field again.
 	refetchID bool
 
-	appName     *string
-	chartDir    *string
-	chartPush   *string
-	check       *Void
-	chownData   *bool
-	cmdPath     *string
-	dataDir     *string
-	distPath    *string
-	formatCheck *Void
-	frontendDir *string
-	hugoBuild   *Void
-	hugoDir     *string
-	id          *ID
-	lintGo      *Void
-	lintJs      *Void
-	publish     *string
-	race        *bool
-	settings    *string
-	templ       *bool
-	templFmt    *Void
-	testGo      *Void
-	testJs      *Void
-	typecheck   *Void
-	versionVar  *string
+	appName         *string
+	chartDir        *string
+	chartPush       *string
+	check           *Void
+	chownData       *bool
+	cmdPath         *string
+	dataDir         *string
+	distPath        *string
+	formatCheck     *Void
+	frontendDir     *string
+	hugoBuild       *Void
+	hugoDir         *string
+	id              *ID
+	lintGo          *Void
+	lintJs          *Void
+	litestreamDbvar *string
+	publish         *string
+	race            *bool
+	settings        *string
+	templ           *bool
+	templFmt        *Void
+	testGo          *Void
+	testJs          *Void
+	typecheck       *Void
+	versionVar      *string
 }
 
 func (r *AppBase) WithGraphQLQuery(q *querybuilder.Selection) *AppBase {
@@ -456,6 +457,18 @@ func (r *AppBase) LintJs(ctx context.Context) error {
 	return q.Execute(ctx)
 }
 
+func (r *AppBase) LitestreamDbvar(ctx context.Context) (string, error) {
+	if r.litestreamDbvar != nil {
+		return *r.litestreamDbvar, nil
+	}
+	q := r.query.Select("litestreamDbvar")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // AppBasePublishOpts contains options for AppBase.Publish
 type AppBasePublishOpts struct {
 
@@ -699,6 +712,10 @@ type AppBaseOpts struct {
 	// Start the release image as root, chown dataDir, then drop to the app
 	// user. For platforms that mount volumes root-owned.
 	ChownData bool
+	// Environment variable that holds the app's SQLite path, e.g.
+	// MY_APP_DB_PATH. When set, the release image restores and continuously
+	// replicates that database with Litestream.
+	LitestreamDbVar string
 }
 
 func (r *Query) AppBase(opts ...AppBaseOpts) *AppBase { // app-base (../../../../:0:0)
@@ -759,6 +776,10 @@ func (r *Query) AppBase(opts ...AppBaseOpts) *AppBase { // app-base (../../../..
 		// `chownData` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ChownData) {
 			q = q.Arg("chownData", opts[i].ChownData)
+		}
+		// `litestreamDbVar` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LitestreamDbVar) {
+			q = q.Arg("litestreamDbVar", opts[i].LitestreamDbVar)
 		}
 	}
 

@@ -28,6 +28,8 @@ type AppBase struct {
 	ChartDir    string
 	DataDir     string
 	ChownData   bool
+
+	LitestreamDBVar string
 }
 
 func New(
@@ -76,6 +78,11 @@ func New(
 	// user. For platforms that mount volumes root-owned.
 	// +optional
 	chownData bool,
+	// Environment variable that holds the app's SQLite path, e.g.
+	// MY_APP_DB_PATH. When set, the release image restores and continuously
+	// replicates that database with Litestream.
+	// +optional
+	litestreamDbVar string,
 ) *AppBase {
 	return &AppBase{
 		Source:      source,
@@ -92,6 +99,8 @@ func New(
 		ChartDir:    chartDir,
 		DataDir:     dataDir,
 		ChownData:   chownData,
+
+		LitestreamDBVar: litestreamDbVar,
 	}
 }
 
@@ -103,9 +112,9 @@ func (m *AppBase) Settings(ctx context.Context) (string, error) {
 	}
 	name := m.name(mod)
 	return fmt.Sprintf(
-		"module=%s\nappName=%s\ncmdPath=%s\nversionVar=%s\nfrontendDir=%s\ndistPath=%s\ntempl=%t\nrace=%t\nhook=%s\ngoInclude=%s\nhugoDir=%s\nchartDir=%s\ndataDir=%s\nchownData=%t\n",
+		"module=%s\nappName=%s\ncmdPath=%s\nversionVar=%s\nfrontendDir=%s\ndistPath=%s\ntempl=%t\nrace=%t\nhook=%s\ngoInclude=%s\nhugoDir=%s\nchartDir=%s\ndataDir=%s\nchownData=%t\nlitestreamDbVar=%s\n",
 		mod, name, m.cmd(name), m.VersionVar, m.FrontendDir, m.DistPath, m.Templ, m.Race,
-		strings.Join(m.Hook, ","), strings.Join(m.GoInclude, ","), m.HugoDir, m.ChartDir, m.DataDir, m.ChownData,
+		strings.Join(m.Hook, ","), strings.Join(m.GoInclude, ","), m.HugoDir, m.ChartDir, m.DataDir, m.ChownData, m.LitestreamDBVar,
 	), nil
 }
 
