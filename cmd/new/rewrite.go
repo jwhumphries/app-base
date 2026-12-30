@@ -2,7 +2,6 @@ package main
 
 import (
 	_ "embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -22,42 +21,23 @@ type pin struct {
 }
 
 var (
-	toolchainSourceRE = regexp.MustCompile(`(?m)^([ \t]*)"source": "\.\./dagger",?[ \t]*$`)
-	defaultPathRE     = regexp.MustCompile(`(?m)^[ \t]*\{"argument": "source", "defaultPath": "[^"]*"\},?[ \t]*\n`)
-	workflowRefRE     = regexp.MustCompile(`(jwhumphries/app-base/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml)@[0-9a-f]{40}(?: # \S+)?`)
-	localPrefixRE     = regexp.MustCompile(`(?m)^([ \t]*- )github\.com/` + templateOwner + `[ \t]*$`)
+	moduleSourceRE  = regexp.MustCompile(`(?m)^source = "\.\./dagger"$`)
+	settingSourceRE = regexp.MustCompile(`(?m)^source = "\."\n`)
+	workflowRefRE   = regexp.MustCompile(`(jwhumphries/app-base/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml)@[0-9a-f]{40}(?: # \S+)?`)
+	localPrefixRE   = regexp.MustCompile(`(?m)^([ \t]*- )github\.com/` + templateOwner + `[ \t]*$`)
 )
 
-// daggerJSON points the toolchain at the pinned remote module and drops the
-// defaultPath that only makes sense inside app-base.
-func daggerJSON(data []byte, p pin) ([]byte, error) {
-	s := string(data)
-	if !toolchainSourceRE.MatchString(s) {
-		return nil, errors.New(`dagger.json: no "source": "../dagger" toolchain entry`)
-	}
-	s = toolchainSourceRE.ReplaceAllString(s, `${1}"source": "`+daggerModule+"@"+p.Label+`",`+"\n"+`${1}"pin": "`+p.Commit+`",`)
-	s = defaultPathRE.ReplaceAllString(s, "")
-	var doc struct {
-		Toolchains []struct {
-			Source         string `json:"source"`
-			Pin            string `json:"pin"`
-			Customizations []struct {
-				Argument    string `json:"argument"`
-				DefaultPath string `json:"defaultPath"`
-			} `json:"customizations"`
-		} `json:"toolchains"`
-	}
-	if err := json.Unmarshal([]byte(s), &doc); err != nil {
-		return nil, fmt.Errorf("dagger.json after rewrite: %w", err)
-	}
-	for _, tc := range doc.Toolchains {
-		for _, c := range tc.Customizations {
-			if c.DefaultPath != "" {
-				return nil, fmt.Errorf("dagger.json: defaultPath %q left on %s", c.DefaultPath, c.Argument)
-			}
+// daggerTOML points the module at the pinned commit and drops the source
+// setting that only makes sense inside app-base. Dagger ignores a module's
+// `pin` key, so the commit goes in the source.
+func daggerTOML(data []byte, p pin) ([]byte, error) {
+	for _, re := range []*regexp.Regexp{moduleSourceRE, settingSourceRE} {
+		if n := len(re.FindAllIndex(data, -1)); n != 1 {
+			return nil, fmt.Errorf("dagger.toml: %d matches for %s; want 1", n, re)
 		}
 	}
-	return []byte(s), nil
+	data = moduleSourceRE.ReplaceAll(data, []byte(`source = "`+daggerModule+"@"+p.Commit+`" # `+p.Label))
+	return settingSourceRE.ReplaceAll(data, nil), nil
 }
 
 // workflow re-pins the reusable app-base workflows to the pin's commit.
@@ -119,7 +99,7 @@ func finish(dir string, s spec, p pin, lic, holder string, year int) error {
 		}
 		return os.WriteFile(file, data, 0o644)
 	}
-	if err := edit("dagger.json", func(b []byte) ([]byte, error) { return daggerJSON(b, p) }); err != nil {
+	if err := edit("dagger.toml", func(b []byte) ([]byte, error) { return daggerTOML(b, p) }); err != nil {
 		return err
 	}
 	pinned, _ := filepath.Glob(filepath.Join(dir, ".github", "workflows", "*.y*ml"))

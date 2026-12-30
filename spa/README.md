@@ -29,8 +29,8 @@ task build      # bin/blank-slate with the frontend embedded
 task release    # release image loaded into Docker as blank-slate:<version>
 ```
 
-Everything runs through the shared Dagger module (`dagger.json` toolchain
-`app-base`). `go build ./...` works on a fresh clone: the committed
+Everything runs through the shared Dagger module (`app-base` in
+`dagger.toml`). `go build ./...` works on a fresh clone: the committed
 `internal/static/dist/.gitkeep` keeps `go:embed` compiling.
 
 ## Attested pushes

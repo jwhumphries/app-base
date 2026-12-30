@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -37,7 +36,7 @@ func TestRunFixture(t *testing.T) {
 	mustContain(t, "names.txt", f("internal/names.txt"), "MyApp myapp")
 	mustContain(t, "later.txt", f("internal/later.txt"), "My App later")
 	mustContain(t, "go.mod", f("go.mod"), "module github.com/acme/my-app\n", "require github.com/jwhumphries/app-base/attest v0.1.0\n", "tool github.com/jwhumphries/app-base/attest\n")
-	mustContain(t, "dagger.json", f("dagger.json"), `"name": "my-app"`, `"source": "github.com/jwhumphries/app-base/dagger@v0.1.0"`, `"pin": "`+tagged+`"`, `{"argument": "appName", "default": "my-app"}`)
+	mustContain(t, "dagger.toml", f("dagger.toml"), `source = "github.com/jwhumphries/app-base/dagger@`+tagged+`" # v0.1.0`, `appName = "my-app"`)
 	mustContain(t, "ci.yml", f(".github/workflows/ci.yml"), "checks.yml@"+tagged+" # v0.1.0")
 	mustContain(t, ".golangci.yml", f(".golangci.yml"), "- github.com/acme\n")
 	mustContain(t, "Taskfile.yml", f("Taskfile.yml"), "APP: my-app", "IMAGE: ghcr.io/acme/my-app", "CHART: oci://ghcr.io/acme/charts/my-app")
@@ -112,7 +111,7 @@ func TestRunRemote(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustContain(t, "dagger.json", readFile(t, filepath.Join(dest, "dagger.json")), "dagger@v0.1.0", tagged)
+	mustContain(t, "dagger.toml", readFile(t, filepath.Join(dest, "dagger.toml")), "dagger@"+tagged+`" # v0.1.0`)
 	mustContain(t, "go.mod", readFile(t, filepath.Join(dest, "go.mod")), "attest v0.1.0")
 
 	_, _, err = runNew(t, "--repo", "file://"+repo, "--flavor", "spa", "--name", "my-app", "--module", "github.com/acme/my-app",
@@ -176,7 +175,7 @@ func TestRunFlagErrors(t *testing.T) {
 		{nil, "missing --flavor, --name, --module, --dir"},
 		{[]string{"--flavor", "spa", "--name", "a", "--module", "github.com/a/a", "--dir", "x", "extra"}, "unexpected arguments"},
 		{[]string{"--from", repo, "--flavor", "spa", "--name", "a", "--module", "github.com/a/a", "--dir", "x", "--license", "gpl", "--holder", "J"}, "license"},
-		{[]string{"--from", repo, "--flavor", "templ", "--name", "a", "--module", "github.com/a/a", "--dir", filepath.Join(t.TempDir(), "x"), "--license", "none", "--offline"}, "dagger.json"},
+		{[]string{"--from", repo, "--flavor", "templ", "--name", "a", "--module", "github.com/a/a", "--dir", filepath.Join(t.TempDir(), "x"), "--license", "none", "--offline"}, "dagger.toml"},
 	}
 	for _, tt := range tests {
 		if _, _, err := runNew(t, tt.args...); err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -282,30 +281,13 @@ func checkFlavorOutput(t *testing.T, root, ref, flavor, dest string) {
 	if !regexp.MustCompile(`(?m)^(tool |\t)github\.com/jwhumphries/app-base/attest$`).MatchString(f("go.mod")) {
 		t.Errorf("go.mod has no attest tool directive:\n%s", f("go.mod"))
 	}
-	var dj struct {
-		Name       string `json:"name"`
-		Toolchains []struct {
-			Name, Source, Pin string
-			Customizations    []map[string]string
-		} `json:"toolchains"`
+	m := regexp.MustCompile(`(?m)^source = "github\.com/jwhumphries/app-base/dagger@([0-9a-f]{40})" # \S+$`).FindStringSubmatch(f("dagger.toml"))
+	if m == nil || strings.Count(f("dagger.toml"), "source = ") != 1 {
+		t.Fatalf("dagger.toml is not pinned to one commit:\n%s", f("dagger.toml"))
 	}
-	if err := json.Unmarshal([]byte(f("dagger.json")), &dj); err != nil {
-		t.Fatal(err)
-	}
-	tc := dj.Toolchains[0]
-	if dj.Name != "my-app" || tc.Name != "app-base" || !strings.HasPrefix(tc.Source, "github.com/jwhumphries/app-base/dagger@") || len(tc.Pin) != 40 {
-		t.Errorf("dagger.json: %+v", dj)
-	}
-	for _, c := range tc.Customizations {
-		if c["argument"] == "source" {
-			t.Errorf("dagger.json keeps the source customization: %v", c)
-		}
-		if c["argument"] == "appName" && c["default"] != "my-app" {
-			t.Errorf("appName = %q", c["default"])
-		}
-	}
+	mustContain(t, "dagger.toml", f("dagger.toml"), "appName = \"my-app\"\n")
 	for _, w := range []string{"ci.yml", "release.yml"} {
-		mustContain(t, w, f(".github/workflows/"+w), "@"+tc.Pin+" # ")
+		mustContain(t, w, f(".github/workflows/"+w), "@"+m[1]+" # ")
 	}
 	mustContain(t, "fly.toml", f("fly.toml"), `app = "my-app"`, `source = "my_app_data"`, "MY_APP_")
 	mustContain(t, "Chart.yaml", f("chart/Chart.yaml"), "name: my-app", "https://github.com/acme/my-app")

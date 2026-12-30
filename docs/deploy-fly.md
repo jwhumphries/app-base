@@ -23,7 +23,7 @@ fly tokens create deploy --app my-app --expiry 8760h | gh secret set FLY_API_TOK
 The volume name must match `[[mounts]] source` in `fly.toml`. The release
 image starts as root, chowns `/data` (fly volumes mount root-owned), then
 drops to the `app` user (uid 10001); that is the `dataDir` and `chownData`
-setting in `dagger.json`.
+setting in `dagger.toml`.
 
 fly pulls the image from GHCR. Make the package public (GitHub, package
 settings) or deploys fail to pull. Private packages are untested.

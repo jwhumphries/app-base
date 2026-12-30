@@ -23,8 +23,7 @@ checks itself.
 4. Valid note: the step **Skip checks (attestation verified)** runs and the
    job ends in seconds. Anything else (no signers on `main`, no note, bad
    signature, a required check missing): **Run checks (no valid
-   attestation)** installs the Dagger CLI at `engineVersion` from the app's
-   `dagger.json` and runs `dagger check`. The job summary says which path
+   attestation)** installs the Dagger CLI and runs `dagger check`. The job summary says which path
    ran and why.
 5. On a `v*` tag, `release.yml` verifies again for the tagged tree, so a
    squash or merge result that was never attested is checked before it is
@@ -36,8 +35,10 @@ checks itself.
 (`lint,test`), `allowed-signers-path` (default
 `<working-directory>/.attest/allowed_signers`). Output: `verified`.
 
-The Dagger CLI version is read from `dagger.json`'s `engineVersion`, so
-Renovate's Dagger PR moves the engine and CI together.
+The Dagger CLI version is set in the workflow, because `dagger.toml` has no
+field for it. An app moves to a new engine when it takes the app-base release
+that was tested with it. `release.yml` names the image after `appName` in
+`dagger.toml`.
 
 ## Docker Hub login
 

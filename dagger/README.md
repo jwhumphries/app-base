@@ -1,29 +1,26 @@
 # dagger
 
 The shared Dagger module (Go SDK, engine v1.0.0) that checks, builds and
-releases app-base apps. Apps carry no Dagger code: their `dagger.json` has a
-`toolchains` entry and sets the module's constructor arguments as
-customizations.
+releases app-base apps. Apps carry no Dagger code: their `dagger.toml` installs
+the module and holds its constructor arguments as settings.
 
 ## Use it from an app
 
-```json
-{
-  "name": "my-app",
-  "engineVersion": "v1.0.0",
-  "toolchains": [
-    {
-      "name": "app-base",
-      "source": "github.com/jwhumphries/app-base/dagger@v0.1.0",
-      "customizations": [
-        {"argument": "templ", "default": "true"},
-        {"argument": "dataDir", "default": "/data"},
-        {"argument": "chownData", "default": "true"}
-      ]
-    }
-  ]
-}
+```toml
+[modules.app-base]
+source = "github.com/jwhumphries/app-base/dagger@918ac6b9063f8ac62b4757e85ceba385f6ee8c05" # v0.5.1
+legacy-default-path = true
+
+[modules.app-base.settings]
+appName = "my-app"
+templ = true
+dataDir = "/data"
+chownData = true
 ```
+
+Put the commit in `source`: Dagger ignores a `pin` key. `legacy-default-path`
+makes the module read the app's directory. `appName` also names the released
+image.
 
 Then `dagger check` (or `dagger call app-base check`), `dagger call app-base
 build --version v1.2.3 export --path bin/my-app`, and so on.
@@ -102,4 +99,4 @@ booleans are `"true"`/`"false"`):
 
 `task dagger:test` runs `tests/` against the fixture apps in `testdata/`.
 `task dagger:check-fixtures` runs `dagger check` in each fixture through its
-`toolchains` entry.
+`dagger.toml`. `task dagger:generate` refreshes the committed generated code.

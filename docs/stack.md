@@ -25,7 +25,7 @@ frontend tooling and the deploy files.
 | What | Version | Pinned in |
 |---|---|---|
 | Go | 1.27.5 | each `go.mod` `go` line; `image/Dockerfile` |
-| Dagger engine and CLI | v1.0.0 | `dagger.json` `engineVersion` (CI reads it); app-base's own `ci.yml` |
+| Dagger engine and CLI | v1.0.0 | `checks.yml`, `release.yml` and `ci.yml`; `engineVersion` in each `dagger-module.toml` |
 | Go in the Dagger modules | 1.27.3 | `dagger/go.mod`, `dagger/tests/go.mod`; no newer than the engine's bundled Go, or the module does not load |
 | golangci-lint | v2.16.0 | `dagger/images.go` (moves with Go: `renovate-config:go`) |
 | Dev image (Go, bun 1.4.5, air v1.67.6, git) | `app-base-dev:latest@sha256:…` | `image/Dockerfile`; digest in each `docker-compose.yml` and `dagger/images.go` |
@@ -34,7 +34,7 @@ frontend tooling and the deploy files.
 | Echo v5, cobra, viper, GORM + ncruces sqlite, templ | | each flavor's `go.mod`; templ through a `tool` directive |
 | attest | `attest/vX.Y.Z` | app `go.mod` `tool` directive (`go tool attest`) |
 | React 19, Vite 8, Tailwind 4, DaisyUI 5, TypeScript 6, Vitest, ESLint 10, Prettier | exact | `frontend/package.json` + `bun.lock` |
-| Shared Dagger module | `vX.Y.Z` + commit `pin` | app `dagger.json` toolchain `source` |
+| Shared Dagger module | commit SHA `# vX.Y.Z` | app `dagger.toml` module `source` (Dagger ignores `pin`) |
 | Reusable workflows | commit SHA `# vX.Y.Z` | app `.github/workflows/{ci,release}.yml` |
 
 Only Renovate moves versions. TypeScript stays below 7 until
@@ -72,12 +72,13 @@ tag vX.Y.Z ───────────────────────
   on 8080, HMR, proxies pages and `/api` to Go) and `app` (air rebuilds Go;
   the templ flavor runs `go generate` first). The Dagger module uses the same
   image for bun steps, so dev and CI run the same tools.
-- **Dagger module.** Apps carry no Dagger code. `dagger.json` installs
-  `github.com/jwhumphries/app-base/dagger@vX.Y.Z` as a toolchain named
-  `app-base` and sets its arguments as customizations (`dagger/README.md`).
+- **Dagger module.** Apps carry no Dagger code. `dagger.toml` installs
+  `github.com/jwhumphries/app-base/dagger` as `app-base` and holds its
+  settings (`dagger/README.md`). The module's own generated code is committed;
+  `task dagger:generate` refreshes it and CI fails when it is stale.
   `task check`, `lint`, `test`, `fmt`, `generate`, `build` and `release` all
   call it.
-- **Generated output** (`*_templ.go`, `internal/static/dist`) is never
+- **App generated output** (`*_templ.go`, `internal/static/dist`) is never
   committed. `go generate ./...` covers templ only; the Vite build is a
   container step (`task generate`). `dist/.gitkeep` keeps `go:embed`
   compiling on a fresh clone.
@@ -90,6 +91,6 @@ tag vX.Y.Z ───────────────────────
   Apps call them pinned by SHA. See [ci.md](ci.md),
   [deploy-fly.md](deploy-fly.md), [deploy-helm.md](deploy-helm.md).
 - **Renovate.** Apps extend `renovate-config:grouped`, `:dagger` and `:go`:
-  one weekly grouped PR, one Dagger PR (engine, CLI and the toolchain pin),
+  one weekly grouped PR, one Dagger PR (engine, CLI and the module pin),
   one Go + golangci-lint PR, monthly lock file maintenance. One central
   workflow in renovate-config runs it for every listed repo.

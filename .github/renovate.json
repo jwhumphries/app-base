@@ -4,5 +4,18 @@
     "github>jwhumphries/renovate-config:grouped",
     "github>jwhumphries/renovate-config:dagger",
     "github>jwhumphries/renovate-config:go"
+  ],
+  "packageRules": [
+    {
+      "description": "dagger generate owns these files, and CI fails when they differ from its output",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchFileNames": [
+        "dagger/go.mod",
+        "dagger/tests/go.mod"
+      ],
+      "enabled": false
+    }
   ]
 }

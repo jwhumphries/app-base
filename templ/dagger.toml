@@ -1,0 +1,10 @@
+[modules.app-base]
+source = "../dagger"
+legacy-default-path = true
+
+[modules.app-base.settings]
+source = "."
+appName = "blank-slate"
+templ = true
+dataDir = "/data"
+chownData = true

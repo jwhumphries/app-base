@@ -13,6 +13,3 @@
 /.task/
 /.env
 .DS_Store
-
-# Dagger rewrites this on each run; dagger.json already pins the module commit
-/dagger.lock
