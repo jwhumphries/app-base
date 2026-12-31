@@ -33,6 +33,7 @@ frontend tooling and the deploy files.
 | Hugo (`hugoDir` apps; brings its own Go, Node.js and npm) | v0.172.3 | `dagger/images.go`; digest in the app's `docker-compose.yml` |
 | Echo v5, cobra, viper, GORM + ncruces sqlite, templ | | each flavor's `go.mod`; templ through a `tool` directive |
 | attest | `attest/vX.Y.Z` | app `go.mod` `tool` directive (`go tool attest`) |
+| auth (apps with sign-in) | `auth/vX.Y.Z` | app `go.mod` `require` |
 | React 19, Vite 8, Tailwind 4, DaisyUI 5, TypeScript 6, Vitest, ESLint 10, Prettier | exact | `frontend/package.json` + `bun.lock` |
 | Shared Dagger module | commit SHA `# vX.Y.Z` | app `dagger.toml` module `source` (Dagger ignores `pin`) |
 | Reusable workflows | commit SHA `# vX.Y.Z` | app `.github/workflows/{ci,release}.yml` |
@@ -49,6 +50,7 @@ typescript-eslint supports it.
 | `dagger/` | shared Dagger module, its tests and fixture apps |
 | `image/` | dev image, `ghcr.io/jwhumphries/app-base-dev` |
 | `attest/` | sign and verify check attestations (`attest/README.md`) |
+| `auth/` | Go module for sign-in: passwords, tokens, Google, GitHub, passkeys (`auth/README.md`) |
 | `cmd/new/` | the scaffolding tool behind `task new` |
 | `.github/workflows/checks.yml`, `release.yml` | reusable workflows apps call |
 | `.github/workflows/ci.yml` | app-base's own PR checks, gated by the `required` job |

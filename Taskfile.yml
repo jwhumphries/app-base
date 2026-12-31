@@ -65,6 +65,13 @@ tasks:
       - go vet ./...
       - go test -race ./...
 
+  auth:test:
+    desc: Vet and test the auth module
+    dir: auth
+    cmds:
+      - go vet ./...
+      - go test -race ./...
+
   shared-files:check:
     desc: Check that the files in shared-files.txt are identical in spa/ and templ/
     cmds:
