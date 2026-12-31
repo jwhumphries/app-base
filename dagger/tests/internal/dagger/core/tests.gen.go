@@ -12,6 +12,8 @@ import (
 // TestsOpts contains options for Query.Tests
 type TestsOpts struct {
 	Fixtures *Directory
+	// The spa template, the smallest app here with a SQLite database.
+	Template *Directory
 }
 
 func (r *Query) Tests(opts ...TestsOpts) *Tests { // tests (../../../../../:0:0)
@@ -20,6 +22,10 @@ func (r *Query) Tests(opts ...TestsOpts) *Tests { // tests (../../../../../:0:0)
 		// `fixtures` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Fixtures) {
 			q = q.Arg("fixtures", opts[i].Fixtures)
+		}
+		// `template` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Template) {
+			q = q.Arg("template", opts[i].Template)
 		}
 	}
 
@@ -54,6 +60,9 @@ type Tests struct { // tests (../../../../../:0:0)
 	lintGoDevFails           *Void
 	lintGoFails              *Void
 	lintJsFails              *Void
+	litestreamOff            *Void
+	litestreamRefusesToStart *Void
+	litestreamRestores       *Void
 	raceFails                *Void
 	releaseChownData         *Void
 	releaseCrossPlatform     *Void
@@ -298,6 +307,36 @@ func (r *Tests) LintJsFails(ctx context.Context) error {
 	return q.Execute(ctx)
 }
 
+// LitestreamOff checks that nothing of Litestream is in a default image.
+func (r *Tests) LitestreamOff(ctx context.Context) error {
+	if r.litestreamOff != nil {
+		return nil
+	}
+	q := r.query.Select("litestreamOff")
+
+	return q.Execute(ctx)
+}
+
+func (r *Tests) LitestreamRefusesToStart(ctx context.Context) error {
+	if r.litestreamRefusesToStart != nil {
+		return nil
+	}
+	q := r.query.Select("litestreamRefusesToStart")
+
+	return q.Execute(ctx)
+}
+
+// LitestreamRestores writes a row, stops the app, and reads the row back from
+// a second container that starts with an empty /data.
+func (r *Tests) LitestreamRestores(ctx context.Context) error {
+	if r.litestreamRestores != nil {
+		return nil
+	}
+	q := r.query.Select("litestreamRestores")
+
+	return q.Execute(ctx)
+}
+
 func (r *Tests) RaceFails(ctx context.Context) error {
 	if r.raceFails != nil {
 		return nil
@@ -341,6 +380,15 @@ func (r *Tests) TemplFmtFails(ctx context.Context) error {
 	q := r.query.Select("templFmtFails")
 
 	return q.Execute(ctx)
+}
+
+func (r *Tests) Template() *Directory {
+	q := r.query.Select("template")
+
+	return &Directory{
+		query:     q,
+		refetchID: r.refetchID,
+	}
 }
 
 func (r *Tests) TestGoDevFails(ctx context.Context) error {

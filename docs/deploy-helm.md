@@ -58,7 +58,10 @@ task deploy:helm CHART_VERSION=1.2.3 VALUES=values.local.yaml
   leaves the data. Delete it by hand when you mean to.
 - The pod runs as uid 10001 with `fsGroup: 10001`, so the volume is
   writable without root. The chart sets `command` to the binary, which skips
-  the image's root chown entrypoint that fly volumes need.
+  the image's root chown entrypoint that fly volumes need. It would skip
+  Litestream too, **so an app with `litestreamDbVar` must set**
+  `command: ["/usr/local/bin/with-litestream"]`, or it runs without backups.
+  The variables are the ones in [deploy-fly.md](deploy-fly.md#backups).
 - The root filesystem is read-only; `/tmp` is an `emptyDir`.
 
 ## GitOps

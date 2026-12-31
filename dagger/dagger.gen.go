@@ -61,20 +61,21 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r AppBase) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Source      *dagger.Directory
-		AppName     string
-		CmdPath     string
-		VersionVar  string
-		FrontendDir string
-		DistPath    string
-		Templ       bool
-		Race        bool
-		Hook        []string
-		GoInclude   []string
-		HugoDir     string
-		ChartDir    string
-		DataDir     string
-		ChownData   bool
+		Source          *dagger.Directory
+		AppName         string
+		CmdPath         string
+		VersionVar      string
+		FrontendDir     string
+		DistPath        string
+		Templ           bool
+		Race            bool
+		Hook            []string
+		GoInclude       []string
+		HugoDir         string
+		ChartDir        string
+		DataDir         string
+		ChownData       bool
+		LitestreamDBVar string
 	}
 	concrete.Source = r.Source
 	concrete.AppName = r.AppName
@@ -90,25 +91,27 @@ func (r AppBase) MarshalJSON() ([]byte, error) {
 	concrete.ChartDir = r.ChartDir
 	concrete.DataDir = r.DataDir
 	concrete.ChownData = r.ChownData
+	concrete.LitestreamDBVar = r.LitestreamDBVar
 	return json.Marshal(&concrete)
 }
 
 func (r *AppBase) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Source      *dagger.Directory
-		AppName     string
-		CmdPath     string
-		VersionVar  string
-		FrontendDir string
-		DistPath    string
-		Templ       bool
-		Race        bool
-		Hook        []string
-		GoInclude   []string
-		HugoDir     string
-		ChartDir    string
-		DataDir     string
-		ChownData   bool
+		Source          *dagger.Directory
+		AppName         string
+		CmdPath         string
+		VersionVar      string
+		FrontendDir     string
+		DistPath        string
+		Templ           bool
+		Race            bool
+		Hook            []string
+		GoInclude       []string
+		HugoDir         string
+		ChartDir        string
+		DataDir         string
+		ChownData       bool
+		LitestreamDBVar string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -128,6 +131,7 @@ func (r *AppBase) UnmarshalJSON(bs []byte) error {
 	r.ChartDir = concrete.ChartDir
 	r.DataDir = concrete.DataDir
 	r.ChownData = concrete.ChownData
+	r.LitestreamDBVar = concrete.LitestreamDBVar
 	return nil
 }
 
@@ -637,7 +641,14 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg chownData", err))
 				}
 			}
-			return New(source, appName, cmdPath, versionVar, frontendDir, distPath, templ, race, hook, goInclude, hugoDir, chartDir, dataDir, chownData), nil
+			var litestreamDbVar string
+			if inputArgs["litestreamDbVar"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["litestreamDbVar"]), &litestreamDbVar)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg litestreamDbVar", err))
+				}
+			}
+			return New(source, appName, cmdPath, versionVar, frontendDir, distPath, templ, race, hook, goInclude, hugoDir, chartDir, dataDir, chownData, litestreamDbVar), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -746,13 +757,13 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 						dag.Function("Publish",
 							dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).
 							WithDescription("Publish pushes the release image under each tag and returns the\ndigest reference (image@sha256:...).").
-							WithSourceMap(dag.SourceMap("build.go", 134, 1)).
-							WithArg("image", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{Description: "Image name without tag, e.g. ghcr.io/jwhumphries/app.", SourceMap: dag.SourceMap("build.go", 137, 2)}).
-							WithArg("tags", dag.TypeDef().WithListOf(dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 139, 2), DefaultValue: dagger.JSON("[\"latest\"]")}).
-							WithArg("version", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 141, 2), DefaultValue: dagger.JSON("\"dev\"")}).
-							WithArg("platforms", dag.TypeDef().WithListOf(dag.TypeDef().WithScalar("Platform")).WithOptional(true), dagger.FunctionWithArgOpts{Description: "One image per platform, combined into an index.", SourceMap: dag.SourceMap("build.go", 144, 2)}).
-							WithArg("username", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 146, 2)}).
-							WithArg("token", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 148, 2)})).
+							WithSourceMap(dag.SourceMap("build.go", 141, 1)).
+							WithArg("image", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{Description: "Image name without tag, e.g. ghcr.io/jwhumphries/app.", SourceMap: dag.SourceMap("build.go", 144, 2)}).
+							WithArg("tags", dag.TypeDef().WithListOf(dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 146, 2), DefaultValue: dagger.JSON("[\"latest\"]")}).
+							WithArg("version", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 148, 2), DefaultValue: dagger.JSON("\"dev\"")}).
+							WithArg("platforms", dag.TypeDef().WithListOf(dag.TypeDef().WithScalar("Platform")).WithOptional(true), dagger.FunctionWithArgOpts{Description: "One image per platform, combined into an index.", SourceMap: dag.SourceMap("build.go", 151, 2)}).
+							WithArg("username", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 153, 2)}).
+							WithArg("token", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("build.go", 155, 2)})).
 					WithFunction(
 						dag.Function("Release",
 							dag.TypeDef().WithObject("Container")).
@@ -764,7 +775,7 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 						dag.Function("Settings",
 							dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).
 							WithDescription("Settings prints the resolved settings, for checking customizations.").
-							WithSourceMap(dag.SourceMap("main.go", 99, 1))).
+							WithSourceMap(dag.SourceMap("main.go", 108, 1))).
 					WithFunction(
 						dag.Function("TemplFmt",
 							dag.TypeDef().WithKind(dagger.TypeDefKindVoidKind).WithOptional(true)).
@@ -801,24 +812,26 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 					WithField("ChartDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 28, 2)}).
 					WithField("DataDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 29, 2)}).
 					WithField("ChownData", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 30, 2)}).
+					WithField("LitestreamDBVar", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 32, 2)}).
 					WithConstructor(
 						dag.Function("New",
 							dag.TypeDef().WithObject("AppBase")).
-							WithSourceMap(dag.SourceMap("main.go", 33, 1)).
-							WithArg("source", dag.TypeDef().WithObject("Directory").WithOptional(true), dagger.FunctionWithArgOpts{Description: "App source; defaults to the git repository root.", SourceMap: dag.SourceMap("main.go", 37, 2), DefaultPath: "/", Ignore: []string{"**/node_modules", "**/dist", "!**/dist/.gitkeep", ".git", ".worktrees", ".claude", ".superpowers", ".dagger", ".task", "tmp", "bin", "data", "coverage", "**/*_templ.go", "**/.DS_Store", "**/.env"}}).
-							WithArg("appName", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "App name; defaults to the last element of the go.mod module path.", SourceMap: dag.SourceMap("main.go", 40, 2)}).
-							WithArg("cmdPath", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Main package; defaults to ./cmd/<appName>.", SourceMap: dag.SourceMap("main.go", 43, 2)}).
-							WithArg("versionVar", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{Description: "Version variable, relative to the module path, stamped with -X.", SourceMap: dag.SourceMap("main.go", 46, 2), DefaultValue: dagger.JSON("\"version.Version\"")}).
-							WithArg("frontendDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 48, 2), DefaultValue: dagger.JSON("\"frontend\"")}).
-							WithArg("distPath", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{Description: "Directory the Vite build writes and Go embeds.", SourceMap: dag.SourceMap("main.go", 51, 2), DefaultValue: dagger.JSON("\"internal/static/dist\"")}).
-							WithArg("templ", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Run `go generate ./...` (templ) before compiling.", SourceMap: dag.SourceMap("main.go", 54, 2)}).
-							WithArg("race", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind), dagger.FunctionWithArgOpts{Description: "Run Go tests with -race.", SourceMap: dag.SourceMap("main.go", 57, 2), DefaultValue: dagger.JSON("true")}).
-							WithArg("hook", dag.TypeDef().WithListOf(dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Command run in the Go container after the frontend build and before\nthe Go build, e.g. \"go,run,./cmd/app,ssg\".", SourceMap: dag.SourceMap("main.go", 61, 2)}).
-							WithArg("goInclude", dag.TypeDef().WithListOf(dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Extra globs the Go checks and build need, such as go:embed inputs.", SourceMap: dag.SourceMap("main.go", 64, 2)}).
-							WithArg("hugoDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Hugo site directory. When set, Hugo builds the site into distPath in\nplace of the Vite build, and check runs hugo-build instead of the bun\nchecks.", SourceMap: dag.SourceMap("main.go", 69, 2)}).
-							WithArg("chartDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 71, 2), DefaultValue: dagger.JSON("\"chart\"")}).
-							WithArg("dataDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Directory created in the release image and owned by the app user.", SourceMap: dag.SourceMap("main.go", 74, 2)}).
-							WithArg("chownData", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Start the release image as root, chown dataDir, then drop to the app\nuser. For platforms that mount volumes root-owned.", SourceMap: dag.SourceMap("main.go", 78, 2)}))), nil
+							WithSourceMap(dag.SourceMap("main.go", 35, 1)).
+							WithArg("source", dag.TypeDef().WithObject("Directory").WithOptional(true), dagger.FunctionWithArgOpts{Description: "App source; defaults to the git repository root.", SourceMap: dag.SourceMap("main.go", 39, 2), DefaultPath: "/", Ignore: []string{"**/node_modules", "**/dist", "!**/dist/.gitkeep", ".git", ".worktrees", ".claude", ".superpowers", ".dagger", ".task", "tmp", "bin", "data", "coverage", "**/*_templ.go", "**/.DS_Store", "**/.env"}}).
+							WithArg("appName", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "App name; defaults to the last element of the go.mod module path.", SourceMap: dag.SourceMap("main.go", 42, 2)}).
+							WithArg("cmdPath", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Main package; defaults to ./cmd/<appName>.", SourceMap: dag.SourceMap("main.go", 45, 2)}).
+							WithArg("versionVar", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{Description: "Version variable, relative to the module path, stamped with -X.", SourceMap: dag.SourceMap("main.go", 48, 2), DefaultValue: dagger.JSON("\"version.Version\"")}).
+							WithArg("frontendDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 50, 2), DefaultValue: dagger.JSON("\"frontend\"")}).
+							WithArg("distPath", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{Description: "Directory the Vite build writes and Go embeds.", SourceMap: dag.SourceMap("main.go", 53, 2), DefaultValue: dagger.JSON("\"internal/static/dist\"")}).
+							WithArg("templ", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Run `go generate ./...` (templ) before compiling.", SourceMap: dag.SourceMap("main.go", 56, 2)}).
+							WithArg("race", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind), dagger.FunctionWithArgOpts{Description: "Run Go tests with -race.", SourceMap: dag.SourceMap("main.go", 59, 2), DefaultValue: dagger.JSON("true")}).
+							WithArg("hook", dag.TypeDef().WithListOf(dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Command run in the Go container after the frontend build and before\nthe Go build, e.g. \"go,run,./cmd/app,ssg\".", SourceMap: dag.SourceMap("main.go", 63, 2)}).
+							WithArg("goInclude", dag.TypeDef().WithListOf(dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Extra globs the Go checks and build need, such as go:embed inputs.", SourceMap: dag.SourceMap("main.go", 66, 2)}).
+							WithArg("hugoDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Hugo site directory. When set, Hugo builds the site into distPath in\nplace of the Vite build, and check runs hugo-build instead of the bun\nchecks.", SourceMap: dag.SourceMap("main.go", 71, 2)}).
+							WithArg("chartDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 73, 2), DefaultValue: dagger.JSON("\"chart\"")}).
+							WithArg("dataDir", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Directory created in the release image and owned by the app user.", SourceMap: dag.SourceMap("main.go", 76, 2)}).
+							WithArg("chownData", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Start the release image as root, chown dataDir, then drop to the app\nuser. For platforms that mount volumes root-owned.", SourceMap: dag.SourceMap("main.go", 80, 2)}).
+							WithArg("litestreamDbVar", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Environment variable that holds the app's SQLite path, e.g.\nMY_APP_DB_PATH. When set, the release image restores and continuously\nreplicates that database with Litestream.", SourceMap: dag.SourceMap("main.go", 85, 2)}))), nil
 	default:
 		return nil, fmt.Errorf("unknown object %s", parentName)
 	}

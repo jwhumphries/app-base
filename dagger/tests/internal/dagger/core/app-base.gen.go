@@ -16,29 +16,30 @@ type AppBase struct { // app-base (../../../../../dagger/main.go:16:6)
 	// field again.
 	refetchID bool
 
-	appName     *string
-	chartDir    *string
-	chartPush   *string
-	chownData   *bool
-	cmdPath     *string
-	dataDir     *string
-	distPath    *string
-	formatCheck *Void
-	frontendDir *string
-	hugoBuild   *Void
-	hugoDir     *string
-	id          *ID
-	lintGo      *Void
-	lintJs      *Void
-	publish     *string
-	race        *bool
-	settings    *string
-	templ       *bool
-	templFmt    *Void
-	testGo      *Void
-	testJs      *Void
-	typecheck   *Void
-	versionVar  *string
+	appName         *string
+	chartDir        *string
+	chartPush       *string
+	chownData       *bool
+	cmdPath         *string
+	dataDir         *string
+	distPath        *string
+	formatCheck     *Void
+	frontendDir     *string
+	hugoBuild       *Void
+	hugoDir         *string
+	id              *ID
+	lintGo          *Void
+	lintJs          *Void
+	litestreamDbVar *string
+	publish         *string
+	race            *bool
+	settings        *string
+	templ           *bool
+	templFmt        *Void
+	testGo          *Void
+	testJs          *Void
+	typecheck       *Void
+	versionVar      *string
 }
 
 func (r *AppBase) WithGraphQLQuery(q *querybuilder.Selection) *AppBase {
@@ -459,27 +460,39 @@ func (r *AppBase) LintJs(ctx context.Context) error { // app-base (../../../../.
 	return q.Execute(ctx)
 }
 
+func (r *AppBase) LitestreamDbVar(ctx context.Context) (string, error) { // app-base (../../../../../dagger/main.go:32:2)
+	if r.litestreamDbVar != nil {
+		return *r.litestreamDbVar, nil
+	}
+	q := r.query.Select("litestreamDbVar")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // AppBasePublishOpts contains options for AppBase.Publish
 type AppBasePublishOpts struct {
 
 	// Default: ["latest"]
-	Tags []string // app-base (../../../../../dagger/build.go:139:2)
+	Tags []string // app-base (../../../../../dagger/build.go:146:2)
 
 	// Default: "dev"
-	Version string // app-base (../../../../../dagger/build.go:141:2)
+	Version string // app-base (../../../../../dagger/build.go:148:2)
 	//
 	// One image per platform, combined into an index.
 	//
-	Platforms []Platform // app-base (../../../../../dagger/build.go:144:2)
+	Platforms []Platform // app-base (../../../../../dagger/build.go:151:2)
 
-	Username string // app-base (../../../../../dagger/build.go:146:2)
+	Username string // app-base (../../../../../dagger/build.go:153:2)
 
-	Token *Secret // app-base (../../../../../dagger/build.go:148:2)
+	Token *Secret // app-base (../../../../../dagger/build.go:155:2)
 }
 
 // Publish pushes the release image under each tag and returns the
 // digest reference (image@sha256:...).
-func (r *AppBase) Publish(ctx context.Context, image string, opts ...AppBasePublishOpts) (string, error) { // app-base (../../../../../dagger/build.go:134:1)
+func (r *AppBase) Publish(ctx context.Context, image string, opts ...AppBasePublishOpts) (string, error) { // app-base (../../../../../dagger/build.go:141:1)
 	if r.publish != nil {
 		return *r.publish, nil
 	}
@@ -556,7 +569,7 @@ func (r *AppBase) Release(opts ...AppBaseReleaseOpts) *Container { // app-base (
 }
 
 // Settings prints the resolved settings, for checking customizations.
-func (r *AppBase) Settings(ctx context.Context) (string, error) { // app-base (../../../../../dagger/main.go:99:1)
+func (r *AppBase) Settings(ctx context.Context) (string, error) { // app-base (../../../../../dagger/main.go:108:1)
 	if r.settings != nil {
 		return *r.settings, nil
 	}
@@ -678,74 +691,80 @@ type AppBaseOpts struct {
 	//
 	// App source; defaults to the git repository root.
 	//
-	Source *Directory // app-base (../../../../../dagger/main.go:37:2)
+	Source *Directory // app-base (../../../../../dagger/main.go:39:2)
 	//
 	// App name; defaults to the last element of the go.mod module path.
 	//
-	AppName string // app-base (../../../../../dagger/main.go:40:2)
+	AppName string // app-base (../../../../../dagger/main.go:42:2)
 	//
 	// Main package; defaults to ./cmd/<appName>.
 	//
-	CmdPath string // app-base (../../../../../dagger/main.go:43:2)
+	CmdPath string // app-base (../../../../../dagger/main.go:45:2)
 	//
 	// Version variable, relative to the module path, stamped with -X.
 	//
 	//
 	// Default: "version.Version"
-	VersionVar string // app-base (../../../../../dagger/main.go:46:2)
+	VersionVar string // app-base (../../../../../dagger/main.go:48:2)
 
 	// Default: "frontend"
-	FrontendDir string // app-base (../../../../../dagger/main.go:48:2)
+	FrontendDir string // app-base (../../../../../dagger/main.go:50:2)
 	//
 	// Directory the Vite build writes and Go embeds.
 	//
 	//
 	// Default: "internal/static/dist"
-	DistPath string // app-base (../../../../../dagger/main.go:51:2)
+	DistPath string // app-base (../../../../../dagger/main.go:53:2)
 	//
 	// Run `go generate ./...` (templ) before compiling.
 	//
-	Templ bool // app-base (../../../../../dagger/main.go:54:2)
+	Templ bool // app-base (../../../../../dagger/main.go:56:2)
 	//
 	// Run Go tests with -race.
 	//
 	//
 	// Default: true
-	Race bool // app-base (../../../../../dagger/main.go:57:2)
+	Race bool // app-base (../../../../../dagger/main.go:59:2)
 	//
 	// Command run in the Go container after the frontend build and before
 	// the Go build, e.g. "go,run,./cmd/app,ssg".
 	//
-	Hook []string // app-base (../../../../../dagger/main.go:61:2)
+	Hook []string // app-base (../../../../../dagger/main.go:63:2)
 	//
 	// Extra globs the Go checks and build need, such as go:embed inputs.
 	//
-	GoInclude []string // app-base (../../../../../dagger/main.go:64:2)
+	GoInclude []string // app-base (../../../../../dagger/main.go:66:2)
 	//
 	// Hugo site directory. When set, Hugo builds the site into distPath in
 	// place of the Vite build, and check runs hugo-build instead of the bun
 	// checks.
 	//
-	HugoDir string // app-base (../../../../../dagger/main.go:69:2)
+	HugoDir string // app-base (../../../../../dagger/main.go:71:2)
 
 	// Default: "chart"
-	ChartDir string // app-base (../../../../../dagger/main.go:71:2)
+	ChartDir string // app-base (../../../../../dagger/main.go:73:2)
 	//
 	// Directory created in the release image and owned by the app user.
 	//
-	DataDir string // app-base (../../../../../dagger/main.go:74:2)
+	DataDir string // app-base (../../../../../dagger/main.go:76:2)
 	//
 	// Start the release image as root, chown dataDir, then drop to the app
 	// user. For platforms that mount volumes root-owned.
 	//
-	ChownData bool // app-base (../../../../../dagger/main.go:78:2)
+	ChownData bool // app-base (../../../../../dagger/main.go:80:2)
+	//
+	// Environment variable that holds the app's SQLite path, e.g.
+	// MY_APP_DB_PATH. When set, the release image restores and continuously
+	// replicates that database with Litestream.
+	//
+	LitestreamDbVar string // app-base (../../../../../dagger/main.go:85:2)
 }
 
 // Shared checks, builds and releases for app-base Go + Vite apps.
 //
 // Apps consume it as a module in dagger.toml and set the
 // constructor arguments below as customizations.
-func (r *Query) AppBase(opts ...AppBaseOpts) *AppBase { // app-base (../../../../../dagger/main.go:33:1)
+func (r *Query) AppBase(opts ...AppBaseOpts) *AppBase { // app-base (../../../../../dagger/main.go:35:1)
 	q := r.query.Select("appBase")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -803,6 +822,10 @@ func (r *Query) AppBase(opts ...AppBaseOpts) *AppBase { // app-base (../../../..
 		// `chownData` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ChownData) {
 			q = q.Arg("chownData", opts[i].ChownData)
+		}
+		// `litestreamDbVar` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LitestreamDbVar) {
+			q = q.Arg("litestreamDbVar", opts[i].LitestreamDbVar)
 		}
 	}
 

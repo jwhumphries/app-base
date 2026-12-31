@@ -17,19 +17,27 @@ const (
 	// renovate: datasource=docker depName=registry
 	registryImage = "registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586"
 
+	// renovate: datasource=docker depName=versity/versitygw
+	s3Image = "versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158"
+
 	testDigest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 )
 
 type Tests struct {
 	Fixtures *dagger.Directory
+	Template *dagger.Directory
 }
 
 func New(
 	// +defaultPath="/dagger/testdata"
 	// +ignore=["**/node_modules", "**/dist", "!**/dist/.gitkeep", "**/*_templ.go", "**/.DS_Store"]
 	fixtures *dagger.Directory,
+	// The spa template, the smallest app here with a SQLite database.
+	// +defaultPath="/spa"
+	// +ignore=["**/node_modules", "**/dist", "!**/dist/.gitkeep", "bin", "**/.DS_Store"]
+	template *dagger.Directory,
 ) *Tests {
-	return &Tests{Fixtures: fixtures}
+	return &Tests{Fixtures: fixtures, Template: template}
 }
 
 type testCase struct {
@@ -65,6 +73,9 @@ func (m *Tests) All(ctx context.Context) error {
 		{"release-non-root", m.ReleaseNonRoot},
 		{"release-chown-data", m.ReleaseChownData},
 		{"release-cross-platform", m.ReleaseCrossPlatform},
+		{"litestream-off", m.LitestreamOff},
+		{"litestream-refuses-to-start", m.LitestreamRefusesToStart},
+		{"litestream-restores", m.LitestreamRestores},
 		{"chart", m.Chart},
 		{"chart-push", m.ChartPush},
 		{"fmt", m.Fmt},
